@@ -68,7 +68,15 @@ st.markdown(
     [data-testid="stDataFrame"] { margin-block:.2rem .45rem; }
     [data-testid="stAlert"] { margin-block:.2rem .45rem; }
     [data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid #E7E2F1; }
-    [data-testid="stSidebar"] * { color:#302A45 !important; font-family:Arial, Helvetica, sans-serif; }
+    [data-testid="stSidebar"] p
+    [data-testid="stSidebar"] label
+    [data-testid="stSidebar"] h1
+    [data-testid="stSidebar"] h2
+    [data-testid="stSidebar"] h3
+    [data-testid="stSidebar"] div:not([data-testid="stSidebarCollapseButton"]):not([data-testid="stSidebarHeader"]) {
+        color:#302A45 !important;
+        font-family:Arial, Helvetica, sans-serif;
+    }
     [data-testid="stSidebar"] [data-testid="stRadio"] label { padding:9px 11px; border-radius:9px; transition:background-color .18s ease,color .18s ease; }
     [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:#F0EDFA; }
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked),
