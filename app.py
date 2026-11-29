@@ -43,7 +43,6 @@ ALGORITHM_COLORS = {"K-Means": "#6953B8", "K-Medoids": "#D39235"}
 KMEANS_FULL_DATA_SILHOUETTE = 0.364788
 # Full-data K-Means inertia from the final notebook, with K=2.
 KMEANS_FULL_DATA_INERTIA = 144195.839540
-TABLE_PAGE_SIZE = 100
 
 ICONS = {
     "customers": '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -60,7 +59,7 @@ st.set_page_config(
     page_title="Segmentasi Nasabah Bank · Analisis RFM",
     page_icon="📊",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 # CSS mengatur warna, jarak antarbagian, kartu, tabel, dan tampilan responsif.
@@ -136,10 +135,11 @@ st.markdown(
     @media (max-width:1050px) { .overview-kpi-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:850px) { .insight-grid { grid-template-columns:1fr; } }
     @media (max-width:850px) {
-        [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; gap:1rem; }
+        [data-testid="stHorizontalBlock"] { flex-direction:column !important; flex-wrap:nowrap !important; gap:1rem; }
         [data-testid="stHorizontalBlock"] > [data-testid="column"] {
-            flex:1 1 calc(50% - .5rem) !important;
-            min-width:calc(50% - .5rem) !important;
+            flex:1 1 100% !important;
+            min-width:100% !important;
+            width:100% !important;
         }
     }
     @media (max-width:700px) { .overview-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
@@ -555,30 +555,18 @@ def render_segmentation(data):
         st.info("Tidak ada nasabah yang cocok dengan filter.")
     else:
         shown = full_rows.sample(n=min(int(limit), len(full_rows)), random_state=42) if len(full_rows) > limit else full_rows
-        total_pages = (len(shown) + TABLE_PAGE_SIZE - 1) // TABLE_PAGE_SIZE
-        page_options = list(range(1, total_pages + 1))
-        selected_page = st.selectbox(
-            "Halaman tabel",
-            page_options,
-            format_func=lambda page_number: f"Halaman {page_number} dari {total_pages}",
-        )
-        start = (selected_page - 1) * TABLE_PAGE_SIZE
-        page_rows = shown.iloc[start:start + TABLE_PAGE_SIZE]
         columns = ["Recency", "Frequency", "Monetary", "cluster_kmeans", "segmen_kmeans"]
         labels = {"Recency": "Recency (hari)", "Frequency": "Frequency (transaksi)", "Monetary": "Monetary (nominal)", "cluster_kmeans": "Cluster K-Means Full Data", "segmen_kmeans": "Segmen K-Means Full Data"}
         if show_id:
             columns.insert(0, "customer_id")
             labels["customer_id"] = "Customer ID"
-        table = page_rows[columns].rename(columns=labels).reset_index(drop=True)
+        table = shown[columns].rename(columns=labels).reset_index(drop=True)
         st.dataframe(
-            styled_table(table), hide_index=True, width="stretch", height=3650, row_height=35,
+            styled_table(table), hide_index=True, width="stretch", height=360,
             column_config={"Monetary (nominal)": st.column_config.NumberColumn(format="%.2f")},
         )
-        end = min(start + len(page_rows), len(shown))
-        st.caption(
-            f"Menampilkan baris {fmt_int(start + 1)}–{fmt_int(end)} dari {fmt_int(len(shown))} pilihan, "
-            f"dari {fmt_int(len(full_rows))} nasabah Full Data yang sesuai filter."
-        )
+        if len(full_rows) > len(shown):
+            st.caption(f"Menampilkan {fmt_int(len(shown))} dari {fmt_int(len(full_rows))} nasabah Full Data yang sesuai filter.")
 
 
 def insight_text(profile, other):
