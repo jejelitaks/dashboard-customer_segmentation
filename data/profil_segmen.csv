@@ -1,0 +1,7 @@
+cluster,jumlah_nasabah,mean_recency,median_recency,mean_frequency,median_frequency,mean_monetary,median_monetary,algoritma,basis_data,segmen,persen_nasabah
+0,51790,250.09,195.0,5.28,5.0,144748.88,43888.2,K-Means,Full Data,Aktif,65.67
+1,27076,699.97,649.0,2.48,2.0,20345.73,5692.65,K-Means,Full Data,Pasif,34.33
+0,3252,263.63,205.0,5.26,5.0,153742.04,48296.85,K-Means,Sampel 5000,Aktif,65.04
+1,1748,680.46,626.5,2.5,2.0,16962.56,5720.72,K-Means,Sampel 5000,Pasif,34.96
+0,2861,253.43,196.0,5.43,5.0,173727.72,61847.92,K-Medoids,Sampel 5000,Aktif,57.22
+1,2139,617.91,549.0,2.78,3.0,15233.6,6527.95,K-Medoids,Sampel 5000,Pasif,42.78

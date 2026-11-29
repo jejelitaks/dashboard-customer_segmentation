@@ -1,0 +1,7 @@
+cluster,jumlah_nasabah,algoritma,basis_data,segmen,persen_nasabah
+0,51790,K-Means,Full Data,Aktif,65.67
+1,27076,K-Means,Full Data,Pasif,34.33
+0,3252,K-Means,Sampel 5000,Aktif,65.04
+1,1748,K-Means,Sampel 5000,Pasif,34.96
+0,2861,K-Medoids,Sampel 5000,Aktif,57.22
+1,2139,K-Medoids,Sampel 5000,Pasif,42.78
