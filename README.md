@@ -4,7 +4,7 @@ Dashboard ini menyajikan hasil penelitian **Perbandingan Algoritma K-Means dan K
 
 ## Ruang lingkup
 
-Segmentasi utama menggunakan K-Means yang dilatih pada seluruh 78.866 nasabah. Hasil ini digunakan pada halaman Overview, Customer Segmentation, dan Segment Insights & Business Recommendations.
+Segmentasi utama menggunakan K-Means yang dilatih pada seluruh 78.866 nasabah. Hasil ini digunakan pada halaman Overview, Segmentasi Nasabah, dan Profil Segmen & Rekomendasi Bisnis.
 
 Perbandingan K-Means dan K-Medoids menggunakan sampel 5.000 nasabah yang sama dengan K=2. Kedua model menggunakan fitur RFM yang telah ditransformasi dan distandardisasi. Hasil K-Medoids pada dashboard hanya berlaku untuk sampel tersebut.
 
@@ -44,8 +44,8 @@ Dashboard memeriksa kolom, nilai, dan konsistensi antarberkas saat dimulai. Jika
 ## Halaman dashboard
 
 - **Overview** merangkum hasil K-Means Full Data.
-- **Customer Segmentation** menampilkan distribusi, profil RFM, dan eksplorasi data nasabah dari K-Means Full Data.
-- **Segment Insights & Business Recommendations** menyajikan karakteristik segmen dan usulan strategi bisnis.
-- **Model Comparison** membandingkan K-Means dan K-Medoids pada sampel 5.000 nasabah yang sama.
+- **Segmentasi Nasabah** menampilkan distribusi, profil RFM, dan eksplorasi data nasabah dari K-Means Full Data.
+- **Profil Segmen & Rekomendasi Bisnis** menyajikan karakteristik segmen dan usulan strategi bisnis.
+- **Perbandingan Model** membandingkan K-Means dan K-Medoids pada sampel 5.000 nasabah yang sama.
 
 `customer_id` disembunyikan secara default pada tabel eksplorasi.

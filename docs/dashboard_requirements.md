@@ -4,7 +4,7 @@ Dokumen menjelaskan ruang lingkup dashboard penelitian. Proses pembuatan dashboa
 
 ## Navigasi dan tampilan
 
-Dashboard memiliki empat halaman: Overview, Customer Segmentation, Segment Insights & Business Recommendations, dan Model Comparison. 
+Dashboard memiliki empat halaman: Overview, Segmentasi Nasabah, Profil Segmen & Rekomendasi Bisnis, dan Perbandingan Model.
 
 Saat aplikasi dimulai, berkas diperiksa dari sisi kolom wajib, nilai kosong, jenis nilai, label cluster, ukuran sampel, profil, distribusi, dan metrik evaluasi. Kolom label sampel yang kosong di luar 5.000 nasabah merupakan kondisi yang diharapkan.
 
@@ -18,17 +18,17 @@ Halaman ini merangkum hasil K-Means Full Data:
 - distribusi jumlah dan persentase nasabah per segmen;
 - profil ringkas segmen.
 
-Nilai Full Data dibedakan dari hasil perbandingan sampel yang ditampilkan pada halaman Model Comparison.
+Nilai Full Data dibedakan dari hasil perbandingan sampel yang ditampilkan pada halaman Perbandingan Model.
 
-## Customer Segmentation
+## Segmentasi Nasabah
 
 Halaman ini hanya menggunakan label K-Means Full Data. Pengguna dapat memilih semua segmen atau satu segmen untuk melihat distribusi, profil mean dan median RFM, serta baris data nasabah. Jumlah baris tabel dapat dibatasi untuk eksplorasi; pembatasan tampilan tidak mengubah hasil clustering. Pencarian berdasarkan `customer_id` tersedia setelah kolom ID dipilih untuk ditampilkan.
 
-## Segment Insights & Business Recommendations
+## Profil Segmen & Rekomendasi Bisnis
 
 Halaman ini menyajikan ukuran dan proporsi tiap segmen, median RFM, karakteristik segmen, serta rekomendasi retensi dan reaktivasi. Interpretasi mengacu pada profil K-Means Full Data. Rekomendasi merupakan usulan penelitian dan belum diuji efektivitasnya.
 
-## Model Comparison
+## Perbandingan Model
 
 Perbandingan menggunakan K-Means Sampel 5000 dan K-Medoids Sampel 5000 pada nasabah yang sama dengan K=2. Halaman ini menampilkan:
 

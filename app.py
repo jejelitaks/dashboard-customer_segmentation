@@ -1,4 +1,4 @@
-# 1. Import library yang dipakai dashboard
+# 1. Library yang dipakai dashboard
 from html import escape
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 
-# 2. Pengaturan project dan nama kolom data
+# 2. Pengaturan folder, berkas, dan kolom data
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
 FILES = {
@@ -33,15 +33,15 @@ REQUIRED = {
 }
 PAGES = [
     "Overview",
-    "Customer Segmentation",
-    "Segment Insights & Business Recommendations",
-    "Model Comparison",
+    "Segmentasi Nasabah",
+    "Profil Segmen & Rekomendasi Bisnis",
+    "Perbandingan Model",
 ]
 SEGMENT_COLORS = {"Aktif": "#6953B8", "Pasif": "#D39235"}
 ALGORITHM_COLORS = {"K-Means": "#6953B8", "K-Medoids": "#D39235"}
-# Full-data K-Means silhouette from the final notebook, with K=2.
+# Nilai Silhouette K-Means Full Data dari output notebook final, dengan K=2.
 KMEANS_FULL_DATA_SILHOUETTE = 0.364788
-# Full-data K-Means inertia from the final notebook, with K=2.
+# Nilai Inertia K-Means Full Data dari output notebook final, dengan K=2.
 KMEANS_FULL_DATA_INERTIA = 144195.839540
 
 ICONS = {
@@ -159,7 +159,7 @@ st.markdown(
 )
 
 
-# 4. Memuat data dan memeriksa konsistensinya
+# 4. Memuat data dan mengecek konsistensinya
 @st.cache_data(show_spinner="Memuat hasil penelitian…")
 def load_csvs():
     """Membaca file hasil penelitian dari folder data."""
@@ -322,7 +322,7 @@ def load_and_validate():
                 for stat in ["mean", "median"]:
                     actual = float(group[feature].agg(stat))
                     expected = float(row[f"{stat}_{feature.lower()}"])
-                    # The exported profile is rounded to two decimals; allow half-cent rounding.
+                    # Profil hasil ekspor dibulatkan dua desimal, jadi beri toleransi kecil saat mencocokkannya.
                     if abs(actual - expected) > 0.011:
                         issues.append(f"Profil {stat} {feature} {alg} · {basis} · {row['segmen']} tidak cocok dengan data individual.")
             actual_pct = len(group) / len(subset) * 100 if len(subset) else 0
@@ -371,7 +371,7 @@ def load_and_validate():
     return data, issues
 
 
-# 6. Fungsi bantu untuk mengambil data dan membuat visualisasi
+# 6. Fungsi bantu untuk memilih data dan membuat visualisasi
 def subset_rows(frame, alg, basis):
     """Mengambil baris berdasarkan algoritma dan basis data."""
     return frame[(frame["algoritma"] == alg) & (frame["basis_data"] == basis)].copy()
@@ -447,7 +447,7 @@ def styled_table(frame):
     ], overwrite=False)
 
 
-# 7. Isi masing-masing halaman dashboard
+# 7. Fungsi untuk menampilkan isi tiap halaman
 def render_overview(data):
     """Menampilkan ringkasan hasil K-Means Full Data."""
     customers, profiles = data["customers"], data["profiles"]
@@ -472,7 +472,7 @@ def render_overview(data):
         f'<div class="overview-kpi-grid">{"".join(metric_card_html(*metric) for metric in metrics)}</div>',
         unsafe_allow_html=True,
     )
-    st.caption("Nilai Silhouette dan Inertia pada kartu ini dihitung untuk K-Means Full Data dengan 2 cluster. Pada halaman Model Comparison, kedua metrik dihitung dari sampel 5.000 nasabah yang sama untuk K-Means dan K-Medoids.")
+    st.caption("Nilai Silhouette dan Inertia pada kartu ini dihitung untuk K-Means Full Data dengan 2 cluster. Pada halaman Perbandingan Model, kedua metrik dihitung dari sampel 5.000 nasabah yang sama untuk K-Means dan K-Medoids.")
 
     left, right = st.columns([1.1, .9], gap="large")
     with left:
@@ -489,7 +489,7 @@ def render_overview(data):
                 f'Frequency {fmt_num(row["mean_frequency"])} transaksi · Monetary {fmt_money(row["mean_monetary"])}</p></div>',
                 unsafe_allow_html=True,
             )
-    st.info("Recency mengacu pada 1 Januari 2024. Halaman Model Comparison menyajikan evaluasi K-Means dan K-Medoids pada sampel 5.000 nasabah yang sama agar perbandingan kedua algoritma menggunakan basis data yang setara.")
+    st.info("Recency mengacu pada 1 Januari 2024. Halaman Perbandingan Model menyajikan evaluasi K-Means dan K-Medoids pada sampel 5.000 nasabah yang sama agar perbandingan kedua algoritma menggunakan basis data yang setara.")
 
 
 def render_segmentation(data):
@@ -498,7 +498,7 @@ def render_segmentation(data):
     profile_all = subset_rows(profiles, "K-Means", "Full Data").sort_values("cluster")
     distribution_all = subset_rows(data["distribution"], "K-Means", "Full Data")
     page_header(
-        "Eksplorasi hasil", "Customer Segmentation",
+        "Eksplorasi hasil", "Segmentasi Nasabah",
         "Distribusi, profil RFM, dan baris nasabah untuk segmentasi utama K-Means Full Data.",
         "Halaman ini hanya memakai label K-Means Full Data",
     )
@@ -589,7 +589,7 @@ def render_insights(data):
     """Menampilkan karakteristik segmen dan rekomendasi bisnis."""
     profiles = subset_rows(data["profiles"], "K-Means", "Full Data").sort_values("cluster")
     page_header(
-        "Karakteristik dan implikasi", "Segment Insights & Business Recommendations",
+        "Karakteristik dan implikasi", "Profil Segmen & Rekomendasi Bisnis",
         "Interpretasi dan usulan strategi berikut mengacu pada profil K-Means Full Data; efektivitas rekomendasi belum diuji.",
         "Basis interpretasi · K-Means Full Data",
     )
@@ -656,7 +656,7 @@ def render_comparison(data):
     agreement_count = int((sample["cluster_kmeans_sample"].astype(float) == sample["cluster_kmedoids_sample"].astype(float)).sum())
     agreement = agreement_count / n_sample * 100 if n_sample else 0
     page_header(
-        "Perbandingan algoritma", "Model Comparison",
+        "Perbandingan algoritma", "Perbandingan Model",
         "Perbandingan K-Means dan K-Medoids yang keduanya dilatih pada nasabah sampel yang sama.",
         f"Hanya perbandingan Sampel · {fmt_int(n_sample)} nasabah · tidak mewakili segmentasi Full Data",
     )
@@ -788,9 +788,9 @@ def main():
     # Tampilkan isi sesuai halaman yang dipilih.
     if page == "Overview":
         render_overview(data)
-    elif page == "Customer Segmentation":
+    elif page == "Segmentasi Nasabah":
         render_segmentation(data)
-    elif page == "Segment Insights & Business Recommendations":
+    elif page == "Profil Segmen & Rekomendasi Bisnis":
         render_insights(data)
     else:
         render_comparison(data)

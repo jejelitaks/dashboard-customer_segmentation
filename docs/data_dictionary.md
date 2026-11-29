@@ -51,4 +51,4 @@ Nilai `inertia` K-Medoids dihitung secara manual dari jarak nasabah ke medoid de
 
 ## Basis hasil
 
-K-Means Full Data menjadi dasar segmentasi utama dan halaman Overview, Customer Segmentation, serta Segment Insights & Business Recommendations. Hasil perbandingan K-Means dan K-Medoids terbatas pada sampel 5.000 nasabah dan ditampilkan pada halaman Model Comparison.
+K-Means Full Data menjadi dasar segmentasi utama dan halaman Overview, Segmentasi Nasabah, serta Profil Segmen & Rekomendasi Bisnis. Hasil perbandingan K-Means dan K-Medoids terbatas pada sampel 5.000 nasabah dan ditampilkan pada halaman Perbandingan Model.
