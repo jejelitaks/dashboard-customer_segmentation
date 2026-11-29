@@ -269,7 +269,7 @@ def render_overview(rfm, profiles, evaluation, distribution):
         ("Jumlah nasabah", format_int(len(rfm)), "customers", "#6A56B8", "#F0EDFA"),
         ("Jumlah cluster", format_int(km_eval["jumlah_cluster"]), "clusters", "#D49432", "#FBF3E6"),
         ("Silhouette K-Means", format_decimal(km_eval["silhouette_score"], 4), "score", "#8775D0", "#F2F0FB"),
-        ("Periode penelitian", "2022–2023", "period", "#8775D0", "#F2F0FB"),
+        ("Periode penelitian", "2019–2023", "period", "#8775D0", "#F2F0FB"),
     ]
     for col, (label, value, icon, accent, icon_bg) in zip(st.columns(4, gap="small"), kpi_items):
         render_icon_metric(col, label, value, icon, accent, icon_bg)
@@ -290,7 +290,7 @@ def render_overview(rfm, profiles, evaluation, distribution):
                 unsafe_allow_html=True,
             )
             st.write("")
-    st.info("Periode analisis: 1 Januari 2022 sampai 31 Desember 2023. Snapshot Recency: 1 Januari 2024.")
+    st.info("Periode analisis: 1 Januari 2019 sampai 31 Desember 2023. Snapshot Recency: 1 Januari 2024.")
 
 
 def render_segmentation(rfm, profiles, distribution):
