@@ -1,55 +1,42 @@
-# Kebutuhan Dashboard
+# Isi dan Penyajian Dashboard
 
-Dashboard Streamlit untuk menyampaikan hasil penelitian secara ringkas, interaktif, dan akademik. Gunakan CSV final di folder `data/` sebagai sumber data.
+Dokumen menjelaskan ruang lingkup dashboard penelitian. Proses pembuatan dashboard menggunakan hasil ekspor pada folder `data/`. Proses pembentukan RFM dan clustering dilakukan di notebook penelitian, bukan saat dashboard dijalankan.
 
-## Halaman dan navigasi
+## Navigasi dan tampilan
 
-### 1. Overview
-- KPI: jumlah nasabah, jumlah cluster, Silhouette K-Means, periode penelitian.
-- Distribusi nasabah K-Means (jumlah dan persentase).
-- Ringkasan segmen Aktif dan Pasif.
-- Sumber semua segmentasi utama adalah K-Means.
+Dashboard memiliki empat halaman: Overview, Customer Segmentation, Segment Insights & Business Recommendations, dan Model Comparison. 
 
-### 2. Customer Segmentation
-- Distribusi cluster K-Means.
-- Profil mean dan median RFM per segmen menggunakan `profil_segmen_kmeans.csv`.
-- Visualisasi perbandingan RFM yang mudah dibaca (misalnya bar chart profil atau heatmap).
-- Plot RFM/PCA jika relevan. Jika PCA dihitung dari data RFM, jelaskan bahwa plot 2D adalah visualisasi, bukan fitur clustering tambahan.
-- Gunakan `rfm_customers.csv` untuk visualisasi data individual atau filter yang sesuai.
-- Hindari menampilkan customer_id secara default.
+Saat aplikasi dimulai, berkas diperiksa dari sisi kolom wajib, nilai kosong, jenis nilai, label cluster, ukuran sampel, profil, distribusi, dan metrik evaluasi. Kolom label sampel yang kosong di luar 5.000 nasabah merupakan kondisi yang diharapkan.
 
-### 3. Segment Insights & Business Recommendations
-- Tampilkan ukuran segmen, persentase, profil RFM, interpretasi, dan rekomendasi.
-- Rekomendasi harus berupa implikasi/ide bisnis dari pola data, bukan klaim strategi telah terbukti efektif.
-- Interpretasi label Aktif/Pasif harus mengikuti kolom segmen dan profil aktual.
+## Overview
 
-### 4. Model Comparison
-Gunakan `evaluasi_model.csv` dan `distribusi_cluster.csv`.
-- Silhouette Score: K-Means 0,3510; K-Medoids 0,3514.
-- Jumlah cluster kedua algoritma: 2.
-- Data training: K-Means 65.333; K-Medoids 5.000.
-- Data evaluasi Silhouette: 5.000 pada kedua algoritma.
-- Runtime: K-Means tidak tercatat; K-Medoids 1,16 detik.
-- Representasi pusat: centroid untuk K-Means, medoid untuk K-Medoids.
-- Tampilkan catatan bahwa training K-Means dan K-Medoids memakai jumlah data berbeda, sedangkan Silhouette dievaluasi pada subset 5.000 yang sama.
-- Jangan tampilkan runtime K-Means sebagai 0 atau estimasi.
-- Selisih Silhouette 0,0004 sangat kecil; jangan menyebutnya keunggulan substantif.
-- Distribusi anggota K-Medoids jangan dibandingkan tanpa menjelaskan konteks label untuk seluruh dataset dan ukuran training 5.000.
+Halaman ini merangkum hasil K-Means Full Data:
 
-## Desain
-- Modern, bersih, profesional, dan cocok untuk presentasi akademik.
-- Bahasa Indonesia.
-- Sidebar untuk navigasi halaman.
-- Layout responsif, hierarchy visual jelas, tidak terlalu ramai.
-- Gunakan Plotly untuk chart interaktif jika sesuai.
-- Tidak perlu gambar, logo, atau aset eksternal.
-- Hindari visual yang menyesatkan, dekorasi berlebihan, dan 3D yang tidak perlu.
+- jumlah nasabah dan cluster;
+- Silhouette K-Means Full Data dan Inertia K-Means Full Data pada K=2;
+- periode transaksi;
+- distribusi jumlah dan persentase nasabah per segmen;
+- profil ringkas segmen.
 
-## Validasi data
-Pastikan file berikut ada:
-- `data/rfm_customers.csv`
-- `data/profil_segmen_kmeans.csv`
-- `data/evaluasi_model.csv`
-- `data/distribusi_cluster.csv`
+Nilai Full Data dibedakan dari hasil perbandingan sampel yang ditampilkan pada halaman Model Comparison.
 
-Validasi kolom sesuai `data_dictionary.md`, missing values, total jumlah nasabah, dan konsistensi distribusi/profil. Jika ada ketidaksesuaian, jangan diam-diam memperbaiki atau mengarang nilai; laporkan dengan jelas.
+## Customer Segmentation
+
+Halaman ini hanya menggunakan label K-Means Full Data. Pengguna dapat memilih semua segmen atau satu segmen untuk melihat distribusi, profil mean dan median RFM, serta baris data nasabah. Jumlah baris tabel dapat dibatasi untuk eksplorasi; pembatasan tampilan tidak mengubah hasil clustering. Pencarian berdasarkan `customer_id` tersedia setelah kolom ID dipilih untuk ditampilkan.
+
+## Segment Insights & Business Recommendations
+
+Halaman ini menyajikan ukuran dan proporsi tiap segmen, median RFM, karakteristik segmen, serta rekomendasi retensi dan reaktivasi. Interpretasi mengacu pada profil K-Means Full Data. Rekomendasi merupakan usulan penelitian dan belum diuji efektivitasnya.
+
+## Model Comparison
+
+Perbandingan menggunakan K-Means Sampel 5000 dan K-Medoids Sampel 5000 pada nasabah yang sama dengan K=2. Halaman ini menampilkan:
+
+- Silhouette dan Inertia untuk kedua model;
+- runtime yang tercatat, ukuran sampel, jumlah cluster, dan jenis pusat cluster;
+- grafik distribusi dan profil median RFM;
+- agreement serta tabulasi silang label.
+
+Silhouette dan Inertia dihitung pada sampel yang sama dalam ruang fitur RFM terstandardisasi. Inertia lebih kecil menunjukkan jumlah kuadrat jarak yang lebih kecil terhadap pusat cluster, tetapi perbandingan hanya bermakna pada data dan K yang sama. Inertia Full Data tidak dibandingkan dengan Inertia sampel, dan selisih Inertia saja tidak menjadi dasar untuk menyimpulkan keunggulan algoritma.
+
+Label K-Medoids telah diselaraskan dengan K-Means sebelum agreement dihitung. Hasil K-Medoids di halaman ini hanya berlaku bagi sampel 5.000 nasabah.

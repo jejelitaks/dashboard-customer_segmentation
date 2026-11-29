@@ -1,3 +1,5 @@
+# 1. Import library yang dipakai dashboard
+from html import escape
 from pathlib import Path
 
 import pandas as pd
@@ -6,21 +8,28 @@ import plotly.graph_objects as go
 import streamlit as st
 
 
+# 2. Pengaturan project dan nama kolom data
 ROOT = Path(__file__).resolve().parent
 DATA_DIR = ROOT / "data"
-COLORS = {"Aktif": "#6A56B8", "Pasif": "#D49432"}
-CARD_ICONS = {
-    "loyalty": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6.5"/><path d="m8.2 13.1-1.7 8 5.5-3 5.5 3-1.7-8"/><path d="m12 4.8 1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z"/></svg>',
-    "reactivation": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/><path d="M19 3.5 21 2M5 3.5 3 2"/></svg>',
+FILES = {
+    "customers": "data_nasabah.csv",
+    "profiles": "profil_segmen.csv",
+    "distribution": "distribusi_cluster.csv",
+    "evaluation": "evaluasi_model.csv",
 }
-KPI_ICONS = {
-    "customers": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    "clusters": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m10 10-3.5-3.5M14 10l3.5-3.5M10 14l-3.5 3.5M14 14l3.5 3.5"/></svg>',
-    "score": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
-    "period": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
-    "medoid": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 8 4.5v9L12 20l-8-4.5v-9L12 2Z"/><circle cx="12" cy="11" r="2.5"/><path d="M12 13.5v4"/></svg>',
-    "difference": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15l-3-3M20 17H5l3 3"/><path d="M4 7v4M20 13v4"/></svg>',
-    "agreement": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.6-6.4"/></svg>',
+REQUIRED = {
+    "customers": {
+        "customer_id", "Recency", "Frequency", "Monetary", "cluster_kmeans",
+        "segmen_kmeans", "cluster_kmeans_sample", "cluster_kmedoids_sample",
+        "segmen_kmeans_sample", "segmen_kmedoids_sample", "is_sample_5000",
+    },
+    "profiles": {
+        "algoritma", "basis_data", "cluster", "segmen", "jumlah_nasabah",
+        "mean_recency", "median_recency", "mean_frequency", "median_frequency",
+        "mean_monetary", "median_monetary", "persen_nasabah",
+    },
+    "distribution": {"algoritma", "basis_data", "cluster", "jumlah_nasabah", "segmen", "persen_nasabah"},
+    "evaluation": {"algoritma", "jumlah_cluster", "jumlah_data_training", "silhouette_score", "inertia", "runtime_detik", "pusat_klaster", "agreement_persen"},
 }
 PAGES = [
     "Overview",
@@ -28,359 +37,553 @@ PAGES = [
     "Segment Insights & Business Recommendations",
     "Model Comparison",
 ]
+SEGMENT_COLORS = {"Aktif": "#6953B8", "Pasif": "#D39235"}
+ALGORITHM_COLORS = {"K-Means": "#6953B8", "K-Medoids": "#D39235"}
+# Full-data K-Means silhouette from the final notebook, with K=2.
+KMEANS_FULL_DATA_SILHOUETTE = 0.364788
+# Full-data K-Means inertia from the final notebook, with K=2.
+KMEANS_FULL_DATA_INERTIA = 144195.839540
 
-REQUIRED_COLUMNS = {
-    "rfm_customers.csv": {
-        "customer_id", "Recency", "Frequency", "Monetary", "cluster_kmeans",
-        "segmen_kmeans", "cluster_kmedoids", "segmen_kmedoids",
-    },
-    "profil_segmen_kmeans.csv": {
-        "segmen_kmeans", "jumlah_nasabah", "mean_recency", "median_recency",
-        "mean_frequency", "median_frequency", "mean_monetary", "median_monetary",
-        "persen_nasabah",
-    },
-    "evaluasi_model.csv": {
-        "algoritma", "jumlah_cluster", "jumlah_data_training",
-        "jumlah_data_silhouette", "silhouette_score", "runtime_detik", "pusat_klaster",
-    },
-    "distribusi_cluster.csv": {
-        "algoritma", "cluster", "jumlah_nasabah", "segmen", "persen_nasabah",
-    },
+ICONS = {
+    "customers": '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    "clusters": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="m10 10-3.5-3.5M14 10l3.5-3.5M10 14l-3.5 3.5M14 14l3.5 3.5"/></svg>',
+    "score": '<svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>',
+    "period": '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>',
+    "medoid": '<svg viewBox="0 0 24 24"><path d="m12 2 8 4.5v9L12 20l-8-4.5v-9L12 2Z"/><circle cx="12" cy="11" r="2.5"/><path d="M12 13.5v4"/></svg>',
+    "agreement": '<svg viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/><path d="M21 12a9 9 0 1 1-2.6-6.4"/></svg>',
+    "runtime": '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
 }
 
-
+# 3. Pengaturan halaman dan tampilan dashboard
 st.set_page_config(
-    page_title="Segmentasi Nasabah Bank | Analisis RFM",
+    page_title="Segmentasi Nasabah Bank · Analisis RFM",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
+# CSS mengatur warna, jarak antarbagian, kartu, tabel, dan tampilan responsif.
 st.markdown(
     """
     <style>
-    :root { --ink:#24213D; --navy:#302A51; --muted:#65617A; --teal:#6A56B8; --line:#E5E1F0; --paper:#F4F2FA; --amber:#D49432; --violet:#6A56B8; }
-    html, body, [class*="css"] { font-family:Arial, Helvetica, sans-serif; color:var(--ink); }
+    :root { --ink:#292442; --muted:#6C6880; --purple:#6953B8; --line:#E5E1EF; --canvas:#F4F2FA; }
+    html, body, .stApp { font-family:Arial, Helvetica, sans-serif; color:#292442; }
     .stApp { background:#F4F2FA; }
     [data-testid="stMainBlockContainer"] [data-testid="stVerticalBlock"],
-    section.main .block-container [data-testid="stVerticalBlock"] { gap:1.1rem !important; }
-    [data-testid="stPlotlyChart"] { margin-block:.2rem .45rem; }
-    [data-testid="stDataFrame"] { margin-block:.2rem .45rem; }
-    [data-testid="stAlert"] { margin-block:.2rem .45rem; }
-    [data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid #E7E2F1; }
-    [data-testid="stSidebar"] * { color:#302A45 !important; font-family:Arial, Helvetica, sans-serif; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label { padding:9px 11px; border-radius:9px; transition:background-color .18s ease,color .18s ease; }
-    [data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:#F0EDFA; }
+    section.main .block-container [data-testid="stVerticalBlock"] { gap:1.35rem !important; }
+    [data-testid="stMainBlockContainer"] { padding-top:2.25rem; padding-bottom:2.5rem; }
+    [data-testid="stSidebar"] { background:#FFFFFF; border-right:1px solid #E5E1EF; }
+    [data-testid="stSidebar"] * { color:#332E4B !important; }
+    [data-testid="stSidebar"] [role="radiogroup"] label { padding:9px 11px; border-radius:9px; transition:background-color .18s ease,color .18s ease; }
+    [data-testid="stSidebar"] [role="radiogroup"] label:hover { background:#F0EDFA; }
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked),
-    [data-testid="stSidebar"] [role="radiogroup"] label:has([aria-checked="true"]) { background:#6A56B8 !important; box-shadow:0 3px 8px rgba(65,48,135,.18); }
+    [data-testid="stSidebar"] [role="radiogroup"] label:has([aria-checked="true"]) { background:#6953B8 !important; }
     [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) *,
     [data-testid="stSidebar"] [role="radiogroup"] label:has([aria-checked="true"]) * { color:#FFFFFF !important; }
-    h1,h2,h3 { font-family:Arial, Helvetica, sans-serif; color:var(--ink); letter-spacing:-.02em; }
-    h1 { font-size:2.15rem !important; line-height:1.14 !important; font-weight:700 !important; }
-    h2 { font-size:1.48rem !important; font-weight:700 !important; }
-    h3 { font-size:1.13rem !important; font-weight:700 !important; }
-    .eyebrow { color:var(--teal); text-transform:uppercase; font-size:.75rem; font-weight:700; letter-spacing:.12em; }
-    .hero { padding:24px 28px; border:1px solid #E5E0F0; border-radius:17px; background:#EEEBFA; margin:8px 0 22px; border-left:4px solid var(--teal); }
-    .hero h1 { margin:5px 0 8px; }
-    .hero p { color:var(--muted); max-width:880px; margin:0; }
-    h4 { color:var(--ink); font-size:1.02rem !important; font-weight:700 !important; margin:0 0 .15rem !important; }
-    div[data-testid="stMetric"] { background:#FFFFFF; border:1px solid var(--line); padding:17px 18px; border-radius:14px; box-shadow:0 3px 12px rgba(44,36,84,.045); border-top:3px solid var(--teal); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
-    div[data-testid="stMetric"]:hover { background:#F7F4FF; border-color:#C7BDE9; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.10); }
-    div[data-testid="stMetricLabel"] { color:var(--muted); }
-    div[data-testid="stMetricValue"] { color:var(--ink); font-family:Arial, Helvetica, sans-serif; font-weight:700; }
-    .overview-kpi { display:grid; grid-template-columns:40px minmax(0,1fr); grid-template-rows:auto auto; grid-template-areas:"icon label" "icon value"; align-items:center; column-gap:12px; min-height:91px; padding:15px; background:#FFFFFF !important; color:#24213D !important; border:1px solid #E5E1F0; border-top:3px solid var(--accent); border-radius:13px; box-shadow:0 3px 12px rgba(44,36,84,.045); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
-    .overview-kpi:hover { background:#F6F3FF !important; border-color:#C7BDE9; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.10); }
-    .overview-kpi-icon { grid-area:icon; display:flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:11px; background:var(--icon-bg); color:var(--accent); }
-    .overview-kpi-icon svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-    .overview-kpi-label { grid-area:label; color:#65617A !important; font-size:.78rem; line-height:1.3; }
-    .overview-kpi-value { grid-area:value; color:#24213D !important; font-size:1.48rem; font-weight:700; line-height:1.15; overflow-wrap:anywhere; }
-    .panel { background:white; border:1px solid var(--line); padding:18px 20px; border-radius:14px; }
-    .muted { color:var(--muted); font-size:.9rem; }
-    .segment-card { border:1px solid var(--line); background:#FFFFFF; border-radius:15px; padding:20px; height:100%; box-shadow:0 3px 12px rgba(44,36,84,.04); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
-    .segment-card:hover { background:#FAF9FE; border-color:#C7BDE9; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.09); }
-    .segment-card h3 { margin:3px 0 8px; }
-    .segment-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:7px; }
-    .insight-top { display:flex; align-items:center; gap:13px; margin-bottom:10px; }
-    .insight-icon { display:flex; align-items:center; justify-content:center; flex:0 0 44px; width:44px; height:44px; border-radius:13px; font-size:1.35rem; }
-    .insight-icon svg { width:24px; height:24px; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-    .insight-card-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; gap:20px; }
-    .insight-card-content { height:100%; box-sizing:border-box; background:var(--card-bg); border:1px solid var(--card-edge); border-radius:13px; padding:17px; color:#302A45 !important; box-shadow:0 2px 8px rgba(44,36,84,.035); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
-    .insight-card-content:hover { background:#F5F1FF !important; border-color:#BDB1E5; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.10); }
-    .insight-cluster { color:#65617A !important; font-size:.83rem; font-weight:700; letter-spacing:.04em; text-transform:uppercase; }
-    .insight-title { color:var(--ink); font-size:1.16rem; line-height:1.35; font-weight:700; margin-top:2px; }
-    .insight-strategy { color:#464158; background:#F2F0FA; border-left:3px solid #6A56B8; border-radius:7px; padding:11px 13px; margin:13px 0 14px; line-height:1.5; }
-    .insight-metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:13px 0 15px; }
-    .insight-metric { min-width:0; border:1px solid #E2DEEC; background:#FFFFFF; border-radius:9px; padding:10px; }
-    .insight-metric-label { color:#65617A !important; font-size:.73rem; line-height:1.3; }
-    .insight-metric-value { color:#302A45 !important; font-size:1.03rem; line-height:1.3; font-weight:700; overflow-wrap:anywhere; margin-top:3px; }
-    .insight-context { color:#464158 !important; font-size:.9rem; line-height:1.55; padding:11px 13px; background:rgba(255,255,255,.82); border-radius:9px; margin-bottom:14px; }
-    .recommendation-list { padding-left:1.25rem; margin:8px 0 3px; }
-    .recommendation-list li { color:#38344A !important; padding-left:3px; margin:0 0 9px; line-height:1.5; }
-    .card-section-title { color:#302A45 !important; font-size:.98rem; font-weight:700; margin-top:12px; }
-    .stButton > button { border-radius:9px; transition:background-color .18s ease,border-color .18s ease,transform .18s ease; }
-    .stButton > button:hover { background:#F0EDFA; border-color:#BDB1E5; color:#55449F; }
-    @media (max-width: 800px) { .insight-card-grid { grid-template-columns:1fr; gap:14px; } }
-    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition:none !important; transform:none !important; } }
-    hr { border-color:var(--line); }
+    h1,h2,h3,h4 { color:#292442; font-family:Arial, Helvetica, sans-serif; letter-spacing:-.02em; }
+    h1 { font-size:2.05rem !important; line-height:1.15 !important; font-weight:700 !important; }
+    h2 { font-size:1.45rem !important; font-weight:700 !important; }
+    h3 { font-size:1.12rem !important; font-weight:700 !important; }
+    h4 { font-size:1rem !important; font-weight:700 !important; margin:0 0 .35rem !important; }
+    .page-head { background:#EEEBF8; border:1px solid #E4DFF0; border-left:4px solid #6953B8; border-radius:15px; padding:22px 26px; margin:10px 0 26px; }
+    .page-head .eyebrow { color:#6953B8; text-transform:uppercase; font-size:.72rem; font-weight:700; letter-spacing:.12em; }
+    .page-head h1 { margin:5px 0 7px; }
+    .page-head p { color:#625D76; margin:0; line-height:1.5; }
+    .basis-tag { display:inline-block; border-radius:999px; padding:5px 10px; background:#E9E5F6; color:#55449D; font-size:.78rem; font-weight:700; margin-top:10px; }
+    .kpi-card { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:36px auto auto; grid-template-areas:"icon" "label" "value"; align-items:start; row-gap:4px; min-height:132px; box-sizing:border-box; padding:15px; background:#FFFFFF; color:#292442; border:1px solid #E5E1EF; border-top:3px solid var(--accent); border-radius:13px; box-shadow:0 3px 12px rgba(50,42,90,.045); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
+    .kpi-card:hover { background:#F7F4FF; border-color:#C6BCE7; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.10); }
+    .overview-kpi-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:14px; width:100%; }
+    .overview-kpi-grid .kpi-card { min-height:98px; }
+    .kpi-icon { grid-area:icon; display:flex; align-items:center; justify-content:center; width:34px; height:34px; border-radius:10px; background:var(--icon-bg); color:var(--accent); }
+    .kpi-icon svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .kpi-label { grid-area:label; color:#706B82; font-size:.77rem; line-height:1.3; min-height:2.2em; }
+    .kpi-value { grid-area:value; color:#292442; font-size:clamp(1.18rem,1.7vw,1.43rem); font-weight:700; line-height:1.18; white-space:nowrap; }
+    .segment-summary { padding:17px; margin-bottom:12px; background:#FFFFFF; border:1px solid #E5E1EF; border-radius:13px; transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
+    .segment-summary:hover { background:#FAF9FE; border-color:#C6BCE7; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.08); }
+    .segment-summary h3 { margin:4px 0 8px; }
+    .eyebrow { color:#6953B8; font-size:.73rem; font-weight:700; text-transform:uppercase; letter-spacing:.1em; }
+    .muted { color:#6C6880; font-size:.9rem; line-height:1.5; }
+    .insight-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; align-items:stretch; }
+    .insight-card { height:100%; box-sizing:border-box; padding:18px; border-radius:13px; border:1px solid var(--card-edge); background:var(--card-bg); color:#302B45 !important; box-shadow:0 2px 8px rgba(50,42,90,.035); transition:background-color .18s ease,border-color .18s ease,transform .18s ease,box-shadow .18s ease; }
+    .insight-card:hover { background:#F5F1FF !important; border-color:#BDB1E5; transform:translateY(-2px); box-shadow:0 7px 18px rgba(80,62,150,.10); }
+    .insight-top { display:flex; align-items:center; gap:12px; margin-bottom:11px; }
+    .insight-icon { display:flex; align-items:center; justify-content:center; flex:0 0 42px; width:42px; height:42px; border-radius:11px; background:var(--icon-bg); color:var(--accent); }
+    .insight-icon svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+    .insight-kicker { color:#6B6680; font-size:.76rem; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .insight-title { color:var(--accent); font-size:1.12rem; font-weight:700; margin-top:2px; }
+    .insight-stats { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:13px 0; }
+    .insight-stat { min-width:0; background:rgba(255,255,255,.78); border:1px solid rgba(90,80,130,.12); border-radius:8px; padding:9px; }
+    .insight-stat-label { color:#706B82; font-size:.7rem; line-height:1.3; }
+    .insight-stat-value { color:#302B45; font-size:.98rem; font-weight:700; line-height:1.3; overflow-wrap:anywhere; margin-top:3px; }
+    .section-title { color:#302B45 !important; font-size:.94rem; font-weight:700; margin:13px 0 6px; }
+    .recommendation-title { color:var(--accent); font-size:1rem; line-height:1.4; font-weight:700; margin:0 0 7px; }
+    .context-box { color:#49445E; background:rgba(255,255,255,.62); border-radius:8px; padding:10px 12px; font-size:.87rem; line-height:1.55; }
+    .recommendations { padding-left:1.2rem; margin:6px 0 0; }
+    .recommendations li { color:#38344A !important; padding-left:3px; margin-bottom:8px; line-height:1.48; }
+    [data-testid="stMetric"] { background:#FFFFFF; border:1px solid #E5E1EF; border-radius:12px; padding:15px; border-top:3px solid #6953B8; box-shadow:0 3px 12px rgba(50,42,90,.045); }
+    [data-testid="stMetricLabel"] { color:#6C6880 !important; }
+    [data-testid="stMetricValue"] { color:#292442 !important; }
+    [data-testid="stPlotlyChart"] { margin-block:.35rem .6rem; }
+    [data-testid="stDataFrame"] { margin-block:.35rem .6rem; }
+    [data-testid="stAlert"] { margin-block:.25rem .5rem; }
+    .stButton > button { border-radius:8px; transition:background-color .18s ease,border-color .18s ease; }
+    .stButton > button:hover { background:#F0EDFA; border-color:#BDB1E5; color:#55449D; }
+    .controls-align-spacer { height:1.55rem; }
+    @media (max-width:1050px) { .overview-kpi-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+    @media (max-width:850px) { .insight-grid { grid-template-columns:1fr; } }
+    @media (max-width:700px) { .overview-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:520px) { .overview-kpi-grid { grid-template-columns:1fr; } }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; transform:none !important; } }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 
-@st.cache_data(show_spinner="Membaca data penelitian…")
-def load_csv(filename: str) -> pd.DataFrame:
-    path = DATA_DIR / filename
-    if not path.exists():
-        raise FileNotFoundError(f"File `{path.relative_to(ROOT)}` tidak ditemukan.")
-    return pd.read_csv(path)
+# 4. Memuat data dan memeriksa konsistensinya
+@st.cache_data(show_spinner="Memuat hasil penelitian…")
+def load_csvs():
+    """Membaca file hasil penelitian dari folder data."""
+    return {key: pd.read_csv(DATA_DIR / filename) for key, filename in FILES.items()}
 
 
-def read_data():
-    data = {}
-    issues = []
-    for filename, required in REQUIRED_COLUMNS.items():
-        try:
-            frame = load_csv(filename)
-        except (FileNotFoundError, pd.errors.ParserError, UnicodeDecodeError) as exc:
-            issues.append(str(exc))
-            continue
-        missing_cols = sorted(required - set(frame.columns))
-        if missing_cols:
-            issues.append(f"`{filename}` tidak memiliki kolom wajib: {', '.join(missing_cols)}.")
-        else:
-            data[filename] = frame
-    return data, issues
-
-
-def format_int(value) -> str:
+# 5. Fungsi bantu untuk format angka dan komponen tampilan
+def fmt_int(value):
+    """Menampilkan angka bulat dengan pemisah ribuan format Indonesia."""
     return f"{int(round(float(value))):,}".replace(",", ".")
 
 
-def format_decimal(value, digits=2) -> str:
-    formatted = f"{float(value):,.{digits}f}"
-    return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+def fmt_num(value, digits=2):
+    """Menampilkan angka desimal dengan koma sebagai pemisah desimal."""
+    return f"{float(value):,.{digits}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def fmt_money(value) -> str:
-    return format_decimal(value, 2)
+def fmt_money(value):
+    """Menampilkan nilai Monetary dengan dua angka desimal."""
+    return fmt_num(value, 2)
 
 
-def render_icon_metric(container, label, value, icon, accent, icon_bg):
-    with container:
-        st.markdown(
-            f'<div class="overview-kpi" style="--accent:{accent};--icon-bg:{icon_bg}">'
-            f'<div class="overview-kpi-icon">{KPI_ICONS[icon]}</div>'
-            f'<div class="overview-kpi-label">{label}</div>'
-            f'<div class="overview-kpi-value">{value}</div></div>',
-            unsafe_allow_html=True,
-        )
-
-
-def page_header(eyebrow: str, title: str, description: str):
+def page_header(eyebrow, title, description, basis=None):
+    """Menampilkan judul, deskripsi, dan keterangan basis data halaman."""
+    tag = f'<div class="basis-tag">{escape(basis)}</div>' if basis else ""
     st.markdown(
-        f'<div class="hero"><div class="eyebrow">{eyebrow}</div><h1>{title}</h1><p>{description}</p></div>',
+        f'<div class="page-head"><div class="eyebrow">{escape(eyebrow)}</div>'
+        f'<h1>{escape(title)}</h1><p>{escape(description)}</p>{tag}</div>',
         unsafe_allow_html=True,
     )
 
 
-def kmeans_distribution(distribution: pd.DataFrame) -> pd.DataFrame:
-    return distribution[distribution["algoritma"].str.strip().str.casefold() == "k-means"].copy()
+def metric_card(container, label, value, icon, accent="#6953B8", icon_bg="#F0EDFA"):
+    """Menampilkan satu kartu metrik Streamlit."""
+    with container:
+        st.markdown(metric_card_html(label, value, icon, accent, icon_bg), unsafe_allow_html=True)
 
 
-def validate_consistency(rfm, profiles, evaluation, distribution):
-    notes = []
-    total = len(rfm)
-    if rfm["customer_id"].nunique(dropna=False) != total:
-        notes.append("`customer_id` pada data individual tidak seluruhnya unik.")
-    kmeans = kmeans_distribution(distribution)
-    if int(pd.to_numeric(kmeans["jumlah_nasabah"], errors="coerce").sum()) != total:
-        notes.append("Jumlah distribusi K-Means tidak sama dengan jumlah baris data individual.")
-    if int(pd.to_numeric(profiles["jumlah_nasabah"], errors="coerce").sum()) != total:
-        notes.append("Jumlah profil segmen K-Means tidak sama dengan jumlah baris data individual.")
-    for _, row in profiles.iterrows():
-        segment = row["segmen_kmeans"]
-        actual = int((rfm["segmen_kmeans"] == segment).sum())
-        if actual != int(row["jumlah_nasabah"]):
-            notes.append(f"Jumlah segmen {segment} pada profil berbeda dari data individual.")
-    for _, row in kmeans.iterrows():
-        actual = int(((rfm["cluster_kmeans"].astype(str) == str(row["cluster"])) &
-                      (rfm["segmen_kmeans"] == row["segmen"])).sum())
-        if actual != int(row["jumlah_nasabah"]):
-            notes.append(f"Distribusi K-Means cluster {row['cluster']} berbeda dari data individual.")
-    for filename, frame in [("rfm_customers.csv", rfm), ("profil_segmen_kmeans.csv", profiles),
-                             ("evaluasi_model.csv", evaluation), ("distribusi_cluster.csv", distribution)]:
-        missing = int(frame.isna().sum().sum())
-        allowed = 1 if filename == "evaluasi_model.csv" else 0
-        if missing > allowed:
-            notes.append(f"`{filename}` memiliki {missing} nilai kosong.")
-    return notes
-
-
-def plot_distribution(frame: pd.DataFrame, title: str):
-    frame = frame.sort_values("cluster")
-    fig = px.bar(
-        frame, x="segmen", y="jumlah_nasabah", color="segmen", text="jumlah_nasabah",
-        color_discrete_map=COLORS, category_orders={"segmen": ["Aktif", "Pasif"]},
-        hover_data={"persen_nasabah": ":.2f", "jumlah_nasabah": ":,", "segmen": False},
+def metric_card_html(label, value, icon, accent="#6953B8", icon_bg="#F0EDFA"):
+    """Membuat isi kartu metrik dalam format HTML."""
+    return (
+        f'<div class="kpi-card" style="--accent:{accent};--icon-bg:{icon_bg}">'
+        f'<div class="kpi-icon">{ICONS[icon]}</div>'
+        f'<div class="kpi-label">{escape(str(label))}</div>'
+        f'<div class="kpi-value">{escape(str(value))}</div></div>'
     )
-    fig.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
-    fig.update_layout(title=title, showlegend=False, yaxis_title="Jumlah nasabah", xaxis_title="",
-                      margin=dict(l=10, r=10, t=50, b=5), plot_bgcolor="white", paper_bgcolor="white",
-                      yaxis=dict(gridcolor="#EAF0F2", rangemode="tozero"), uniformtext_minsize=10,
-                      font=dict(family="Arial, sans-serif", color="#102344"))
-    return fig
 
 
-def plot_profile(profile: pd.DataFrame, mean_col: str, median_col: str, title: str, unit: str, money=False):
-    labels = profile["segmen_kmeans"].tolist()
-    means, medians = profile[mean_col].astype(float), profile[median_col].astype(float)
-    fig = go.Figure()
-    for segment, mean, median in zip(labels, means, medians):
-        color = COLORS.get(segment, "#6A56B8")
-        fig.add_trace(go.Bar(name=f"{segment} · Rata-rata", x=[segment], y=[mean], marker_color=color,
-                             opacity=.55, legendgroup=segment, showlegend=True,
-                             hovertemplate=f"{segment}<br>Rata-rata: %{{y:,.2f}} {unit}<extra></extra>"))
-        fig.add_trace(go.Bar(name=f"{segment} · Median", x=[segment], y=[median], marker_color=color,
-                             legendgroup=segment, showlegend=True,
-                             hovertemplate=f"{segment}<br>Median: %{{y:,.2f}} {unit}<extra></extra>"))
-    fig.update_layout(title=title, barmode="group", yaxis_title=unit, xaxis_title="",
-                      margin=dict(l=8, r=8, t=48, b=5), plot_bgcolor="white", paper_bgcolor="white",
-                      yaxis=dict(gridcolor="#EAF0F2", rangemode="tozero"), legend_title="Ukuran profil",
-                      font=dict(family="Arial, sans-serif", color="#102344"))
-    return fig
+def load_and_validate():
+    """Memuat data, memeriksa kolom, lalu mencocokkan ringkasan dengan data nasabah."""
+    issues = []
+    try:
+        data = load_csvs()
+    except FileNotFoundError as exc:
+        return None, [f"File tidak ditemukan: `{exc.filename or exc}`"]
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError) as exc:
+        return None, [f"CSV tidak dapat dibaca: {exc}"]
 
+    # Pastikan semua file memiliki kolom yang dibutuhkan dashboard.
+    for key, required in REQUIRED.items():
+        missing = sorted(required - set(data[key].columns))
+        if missing:
+            issues.append(f"`{FILES[key]}` tidak memiliki kolom wajib: {', '.join(missing)}.")
+    if issues:
+        return data, issues
 
-def render_overview(rfm, profiles, evaluation, distribution):
-    page_header("Dashboard penelitian · Analisis RFM", "Overview",
-                "Ringkasan hasil segmentasi nasabah bank berdasarkan analisis RFM. K-Means digunakan sebagai algoritma utama dashboard.")
-    km_eval = evaluation[evaluation["algoritma"].str.casefold() == "k-means"].iloc[0]
-    kdist = kmeans_distribution(distribution)
-    st.markdown("#### Hasil utama K-Means")
-    kpi_items = [
-        ("Jumlah nasabah", format_int(len(rfm)), "customers", "#6A56B8", "#F0EDFA"),
-        ("Jumlah cluster", format_int(km_eval["jumlah_cluster"]), "clusters", "#D49432", "#FBF3E6"),
-        ("Silhouette K-Means", format_decimal(km_eval["silhouette_score"], 4), "score", "#8775D0", "#F2F0FB"),
-        ("Periode penelitian", "2019–2023", "period", "#8775D0", "#F2F0FB"),
+    customers = data["customers"].copy()
+    profiles = data["profiles"].copy()
+    distribution = data["distribution"].copy()
+    evaluation = data["evaluation"].copy()
+
+    # Ubah kolom angka ke tipe numerik agar perhitungan dan grafik berjalan benar.
+    numeric_columns = {
+        "customers": ["Recency", "Frequency", "Monetary", "cluster_kmeans", "cluster_kmeans_sample", "cluster_kmedoids_sample"],
+        "profiles": ["cluster", "jumlah_nasabah", "mean_recency", "median_recency", "mean_frequency", "median_frequency", "mean_monetary", "median_monetary", "persen_nasabah"],
+        "distribution": ["cluster", "jumlah_nasabah", "persen_nasabah"],
+        "evaluation": ["jumlah_cluster", "jumlah_data_training", "silhouette_score", "inertia", "runtime_detik", "agreement_persen"],
+    }
+    frames = {"customers": customers, "profiles": profiles, "distribution": distribution, "evaluation": evaluation}
+    for key, cols in numeric_columns.items():
+        for col in cols:
+            before = frames[key][col].notna()
+            frames[key][col] = pd.to_numeric(frames[key][col], errors="coerce")
+            if (before & frames[key][col].isna()).any():
+                issues.append(f"Kolom `{col}` pada `{FILES[key]}` memiliki nilai yang tidak numerik.")
+
+    for key in ["profiles", "distribution", "evaluation"]:
+        if frames[key].isna().any().any():
+            issues.append(f"`{FILES[key]}` memiliki nilai kosong.")
+
+    # Pisahkan baris yang termasuk sampel perbandingan 5.000 nasabah.
+    flag = customers["is_sample_5000"].astype(str).str.strip().str.lower().map({"true": True, "false": False})
+    if flag.isna().any():
+        issues.append("`is_sample_5000` berisi nilai selain True/False.")
+    customers["is_sample_5000"] = flag.fillna(False).astype(bool)
+    sample = customers.loc[customers["is_sample_5000"]].copy()
+
+    for name, frame in frames.items():
+        data[name] = frame
+    data["customers"] = customers
+
+    if customers["customer_id"].isna().any() or customers["customer_id"].duplicated().any():
+        issues.append("`customer_id` harus tersedia dan unik pada data_nasabah.csv.")
+    full_columns = ["Recency", "Frequency", "Monetary", "cluster_kmeans", "segmen_kmeans", "is_sample_5000"]
+    if customers[full_columns].isna().any().any():
+        issues.append("Kolom RFM, penanda sampel, dan label K-Means Full Data tidak boleh kosong.")
+    if (customers[["Recency", "Frequency", "Monetary"]] < 0).any().any():
+        issues.append("Kolom RFM memuat nilai negatif.")
+    if (customers["Frequency"] <= 0).any() or (customers["Monetary"] <= 0).any():
+        issues.append("Frequency dan Monetary harus lebih besar dari nol.")
+
+    sample_cols = ["cluster_kmeans_sample", "cluster_kmedoids_sample", "segmen_kmeans_sample", "segmen_kmedoids_sample"]
+    if sample.empty:
+        issues.append("Tidak ada nasabah yang ditandai sebagai anggota sampel comparison.")
+    for col in sample_cols:
+        expected_present = customers["is_sample_5000"]
+        if not customers[col].notna().equals(expected_present):
+            issues.append(f"Nilai kosong pada `{col}` tidak sesuai dengan penanda `is_sample_5000`.")
+    if sample[sample_cols].isna().any().any():
+        issues.append("Label K-Means/K-Medoids sampel tidak lengkap pada anggota sampel.")
+
+    # Pastikan setiap nomor cluster selalu memiliki nama segmen yang sama.
+    mapping_specs = [
+        (customers, "cluster_kmeans", "segmen_kmeans", "K-Means Full Data"),
+        (sample, "cluster_kmeans_sample", "segmen_kmeans_sample", "K-Means Sampel"),
+        (sample, "cluster_kmedoids_sample", "segmen_kmedoids_sample", "K-Medoids Sampel"),
     ]
-    for col, (label, value, icon, accent, icon_bg) in zip(st.columns(4, gap="small"), kpi_items):
-        render_icon_metric(col, label, value, icon, accent, icon_bg)
+    for frame, cluster_col, segment_col, label in mapping_specs:
+        if frame[[cluster_col, segment_col]].drop_duplicates()[cluster_col].duplicated().any():
+            issues.append(f"Pemetaan cluster dan nama segmen tidak konsisten untuk {label}.")
+
+    # Cocokkan jumlah dan profil segmen dengan baris nasabah yang menjadi sumbernya.
+    expected_combos = [("K-Means", "Full Data"), ("K-Means", "Sampel 5000"), ("K-Medoids", "Sampel 5000")]
+    for alg, basis in expected_combos:
+        profile_rows = profiles[(profiles["algoritma"] == alg) & (profiles["basis_data"] == basis)]
+        distribution_rows = distribution[(distribution["algoritma"] == alg) & (distribution["basis_data"] == basis)]
+        if profile_rows.empty or distribution_rows.empty:
+            issues.append(f"Profil atau distribusi untuk {alg} · {basis} tidak tersedia.")
+            continue
+        subset = customers if basis == "Full Data" else sample
+        cluster_col, segment_col = {
+            ("K-Means", "Full Data"): ("cluster_kmeans", "segmen_kmeans"),
+            ("K-Means", "Sampel 5000"): ("cluster_kmeans_sample", "segmen_kmeans_sample"),
+            ("K-Medoids", "Sampel 5000"): ("cluster_kmedoids_sample", "segmen_kmedoids_sample"),
+        }[(alg, basis)]
+        if int(profile_rows["jumlah_nasabah"].sum()) != len(subset):
+            issues.append(f"Total profil {alg} · {basis} tidak sama dengan jumlah baris pada basis datanya.")
+        if int(distribution_rows["jumlah_nasabah"].sum()) != len(subset):
+            issues.append(f"Total distribusi {alg} · {basis} tidak sama dengan jumlah baris pada basis datanya.")
+
+        for _, row in profile_rows.iterrows():
+            group = subset[
+                (subset[segment_col].astype(str) == str(row["segmen"]))
+                & (subset[cluster_col].astype(float) == float(row["cluster"]))
+            ]
+            if len(group) != int(row["jumlah_nasabah"]):
+                issues.append(f"Jumlah profil {alg} · {basis} · {row['segmen']} tidak cocok dengan data individual.")
+                continue
+            for feature in ["Recency", "Frequency", "Monetary"]:
+                for stat in ["mean", "median"]:
+                    actual = float(group[feature].agg(stat))
+                    expected = float(row[f"{stat}_{feature.lower()}"])
+                    # The exported profile is rounded to two decimals; allow half-cent rounding.
+                    if abs(actual - expected) > 0.011:
+                        issues.append(f"Profil {stat} {feature} {alg} · {basis} · {row['segmen']} tidak cocok dengan data individual.")
+            actual_pct = len(group) / len(subset) * 100 if len(subset) else 0
+            if round(actual_pct, 2) != round(float(row["persen_nasabah"]), 2):
+                issues.append(f"Persentase profil {alg} · {basis} · {row['segmen']} tidak cocok.")
+
+        for _, row in distribution_rows.iterrows():
+            group = subset[subset[cluster_col].astype(float) == float(row["cluster"])]
+            if len(group) != int(row["jumlah_nasabah"]):
+                issues.append(f"Distribusi {alg} · {basis} · cluster {row['cluster']} tidak cocok dengan data individual.")
+            if len(group) and not (group[segment_col].astype(str) == str(row["segmen"])).all():
+                issues.append(f"Nama segmen distribusi {alg} · {basis} tidak cocok dengan label individual.")
+            actual_pct = len(group) / len(subset) * 100 if len(subset) else 0
+            if round(actual_pct, 2) != round(float(row["persen_nasabah"]), 2):
+                issues.append(f"Persentase distribusi {alg} · {basis} · cluster {row['cluster']} tidak cocok.")
+
+    # Periksa nilai evaluasi dan kesesuaian agreement kedua model pada sampel.
+    eval_algorithms = set(evaluation["algoritma"].astype(str))
+    if eval_algorithms != {"K-Means", "K-Medoids"}:
+        issues.append("evaluasi_model.csv harus memuat tepat K-Means dan K-Medoids.")
+    elif len(evaluation) != 2:
+        issues.append("evaluasi_model.csv harus memuat satu baris per algoritma.")
+    if not evaluation.empty:
+        if evaluation["jumlah_data_training"].nunique() != 1 or int(evaluation["jumlah_data_training"].iloc[0]) != len(sample):
+            issues.append("Ukuran training model pada evaluasi tidak cocok dengan jumlah anggota sampel yang memiliki label.")
+        if evaluation[["silhouette_score", "runtime_detik", "agreement_persen"]].isna().any().any():
+            issues.append("Evaluasi model memiliki metrik kosong.")
+        if not evaluation["silhouette_score"].between(-1, 1).all() or (evaluation["runtime_detik"] < 0).any():
+            issues.append("Silhouette atau runtime model berada di luar rentang yang valid.")
+        if (evaluation["inertia"] <= 0).any():
+            issues.append("Inertia evaluasi model harus lebih besar dari nol.")
+        if evaluation["agreement_persen"].round(2).nunique() != 1:
+            issues.append("Nilai agreement tidak konsisten antarbaris evaluasi.")
+        if not sample.empty:
+            sample_crosstab = pd.crosstab(sample["cluster_kmeans_sample"].astype(float), sample["cluster_kmedoids_sample"].astype(float))
+            same = int(sum(sample_crosstab.loc[label, label] for label in sample_crosstab.index if label in sample_crosstab.columns))
+            different = len(sample) - same
+            if same < different:
+                issues.append("Label cluster pada sampel tampaknya belum diselaraskan sebelum menghitung agreement.")
+            agreement = same / len(sample) * 100
+            reported = float(evaluation["agreement_persen"].iloc[0])
+            if round(agreement, 2) != round(reported, 2):
+                issues.append("Agreement label yang dihitung dari sampel tidak cocok dengan evaluasi_model.csv.")
+
+    data["sample"] = sample
+    return data, issues
+
+
+# 6. Fungsi bantu untuk mengambil data dan membuat visualisasi
+def subset_rows(frame, alg, basis):
+    """Mengambil baris berdasarkan algoritma dan basis data."""
+    return frame[(frame["algoritma"] == alg) & (frame["basis_data"] == basis)].copy()
+
+
+def distribution_chart(frame, title, grouped=False):
+    """Membuat grafik jumlah nasabah per segmen atau per algoritma."""
+    if frame.empty:
+        st.info("Distribusi belum tersedia untuk pilihan ini.")
+        return
+    frame = frame.sort_values("cluster")
+    if grouped:
+        fig = px.bar(
+            frame, x="segmen", y="jumlah_nasabah", color="algoritma", barmode="group",
+            text="jumlah_nasabah", color_discrete_map=ALGORITHM_COLORS,
+            custom_data=["persen_nasabah", "cluster"],
+        )
+        fig.update_traces(hovertemplate="%{x}<br>Jumlah: %{y:,}<br>Persentase: %{customdata[0]:.2f}%<extra>%{fullData.name}</extra>")
+    else:
+        fig = px.bar(
+            frame, x="segmen", y="jumlah_nasabah", color="segmen", text="jumlah_nasabah",
+            color_discrete_map=SEGMENT_COLORS, custom_data=["persen_nasabah", "cluster"],
+        )
+        fig.update_traces(hovertemplate="%{x}<br>Jumlah: %{y:,}<br>Persentase: %{customdata[0]:.2f}%<extra></extra>")
+    fig.update_traces(texttemplate="%{text:,.0f}", textposition="outside", cliponaxis=False)
+    fig.update_layout(
+        title=title, xaxis_title="Segmen", yaxis_title="Jumlah nasabah",
+        plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
+        margin=dict(l=10, r=10, t=54, b=10), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero"),
+        legend_title="Algoritma" if grouped else None,
+    )
+    st.plotly_chart(fig, width="stretch")
+
+
+def profile_metric_chart(frame, mean_col, median_col, title, unit):
+    """Membandingkan nilai mean dan median untuk satu fitur RFM."""
+    fig = go.Figure()
+    for _, row in frame.iterrows():
+        segment = str(row["segmen"])
+        color = SEGMENT_COLORS.get(segment, "#6953B8")
+        fig.add_trace(go.Bar(
+            name=f"{segment} · mean", x=[segment], y=[row[mean_col]], marker_color=color, opacity=.6,
+            legendgroup=segment, hovertemplate=f"{segment}<br>Rata-rata: %{{y:,.2f}} {unit}<extra></extra>",
+        ))
+        fig.add_trace(go.Bar(
+            name=f"{segment} · median", x=[segment], y=[row[median_col]], marker_color=color,
+            legendgroup=segment, hovertemplate=f"{segment}<br>Median: %{{y:,.2f}} {unit}<extra></extra>",
+        ))
+    fig.update_layout(
+        title=title, barmode="group", xaxis_title="", yaxis_title=unit,
+        plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
+        margin=dict(l=8, r=8, t=48, b=8), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero"),
+        legend_title="Ukuran",
+    )
+    st.plotly_chart(fig, width="stretch")
+
+
+def styled_table(frame):
+    """Memberi warna dan jarak yang konsisten pada header dan isi tabel."""
+    return frame.style.set_table_styles([
+        {"selector": "th.col_heading", "props": [
+            ("background-color", "#6953B8"), ("color", "#FFFFFF"),
+            ("font-weight", "700"), ("border-color", "#6953B8"), ("padding", "9px 11px"),
+        ]},
+        {"selector": "td", "props": [
+            ("background-color", "#FFFFFF"), ("color", "#38344A"),
+            ("border-color", "#E7E2EF"), ("padding", "8px 11px"),
+        ]},
+    ], overwrite=False)
+
+
+# 7. Isi masing-masing halaman dashboard
+def render_overview(data):
+    """Menampilkan ringkasan hasil K-Means Full Data."""
+    customers, profiles = data["customers"], data["profiles"]
+    full_profile = subset_rows(profiles, "K-Means", "Full Data").sort_values("cluster")
+    full_distribution = subset_rows(data["distribution"], "K-Means", "Full Data")
+    n_clusters = full_distribution["cluster"].nunique()
+
+    page_header(
+        "Ringkasan penelitian", "Overview",
+        "Segmentasi utama menggambarkan seluruh nasabah RFM menggunakan hasil K-Means Full Data.",
+        f"Segmentasi utama · K-Means Full Data · {fmt_int(len(customers))} nasabah",
+    )
+    st.markdown("#### Hasil utama K-Means Full Data")
+    metrics = [
+        ("Nasabah Full Data", fmt_int(len(customers)), "customers", "#6953B8", "#F0EDFA"),
+        ("Jumlah cluster", fmt_int(n_clusters), "clusters", "#D39235", "#FBF3E6"),
+        ("Silhouette K-Means Full Data", fmt_num(KMEANS_FULL_DATA_SILHOUETTE, 4), "score", "#8975CE", "#F2EFFB"),
+        ("Elbow (Inertia) K-Means Full Data", fmt_num(KMEANS_FULL_DATA_INERTIA, 2), "score", "#6953B8", "#F0EDFA"),
+        ("Periode transaksi", "2019–2023", "period", "#8975CE", "#F2EFFB"),
+    ]
+    st.markdown(
+        f'<div class="overview-kpi-grid">{"".join(metric_card_html(*metric) for metric in metrics)}</div>',
+        unsafe_allow_html=True,
+    )
+    st.caption("Nilai Silhouette dan Inertia pada kartu ini dihitung untuk K-Means Full Data dengan 2 cluster. Pada halaman Model Comparison, kedua metrik dihitung dari sampel 5.000 nasabah yang sama untuk K-Means dan K-Medoids.")
 
     left, right = st.columns([1.1, .9], gap="large")
     with left:
-        st.plotly_chart(plot_distribution(kdist, "Distribusi segmen K-Means"), use_container_width=True)
-        st.caption("Jumlah dan persentase berdasarkan hasil final K-Means.")
+        distribution_chart(full_distribution, "Distribusi K-Means Full Data")
     with right:
-        st.markdown("#### Profil segmen")
-        for _, row in profiles.iterrows():
-            name = row["segmen_kmeans"]
+        st.markdown("#### Profil segmen K-Means Full Data")
+        for _, row in full_profile.iterrows():
+            segment = escape(str(row["segmen"]))
+            color = SEGMENT_COLORS.get(str(row["segmen"]), "#6953B8")
             st.markdown(
-                f'<div class="segment-card"><div class="eyebrow"><span class="segment-dot" style="background:{COLORS.get(name, "#6A56B8")}"></span>Segmen K-Means</div>'
-                f'<h3>{name}</h3><div><b>{format_int(row["jumlah_nasabah"])}</b> nasabah · {format_decimal(row["persen_nasabah"])}%</div>'
-                f'<p class="muted">Rata-rata RFM: Recency {format_decimal(row["mean_recency"])} hari · '
-                f'Frequency {format_decimal(row["mean_frequency"])} · Monetary {fmt_money(row["mean_monetary"])}</p></div>',
+                f'<div class="segment-summary"><div class="eyebrow" style="color:{color}">K-Means · Full Data</div>'
+                f'<h3>{segment}</h3><b>{fmt_int(row["jumlah_nasabah"])}</b> nasabah · {fmt_num(row["persen_nasabah"])}%'
+                f'<p class="muted">Mean RFM: Recency {fmt_num(row["mean_recency"])} hari · '
+                f'Frequency {fmt_num(row["mean_frequency"])} transaksi · Monetary {fmt_money(row["mean_monetary"])}</p></div>',
                 unsafe_allow_html=True,
             )
-            st.write("")
-    st.info("Periode analisis: 1 Januari 2019 sampai 31 Desember 2023. Snapshot Recency: 1 Januari 2024.")
+    st.info("Recency mengacu pada 1 Januari 2024. Halaman Model Comparison menyajikan evaluasi K-Means dan K-Medoids pada sampel 5.000 nasabah yang sama agar perbandingan kedua algoritma menggunakan basis data yang setara.")
 
 
-def render_segmentation(rfm, profiles, distribution):
-    page_header("Eksplorasi hasil", "Customer Segmentation",
-                "Tinjau distribusi dan karakteristik RFM setiap segmen berdasarkan hasil final K-Means.")
-    segments = ["Semua segmen"] + profiles["segmen_kmeans"].tolist()
-    selected = st.selectbox("Pilih segmen", segments)
-    profile = profiles if selected == "Semua segmen" else profiles[profiles["segmen_kmeans"] == selected]
-    kdist = kmeans_distribution(distribution)
-    if selected != "Semua segmen":
-        kdist = kdist[kdist["segmen"] == selected]
-    a, b = st.columns([.85, 1.15], gap="large")
+def render_segmentation(data):
+    """Menampilkan distribusi, profil RFM, dan eksplorasi nasabah."""
+    customers, profiles = data["customers"], data["profiles"]
+    profile_all = subset_rows(profiles, "K-Means", "Full Data").sort_values("cluster")
+    distribution_all = subset_rows(data["distribution"], "K-Means", "Full Data")
+    page_header(
+        "Eksplorasi hasil", "Customer Segmentation",
+        "Distribusi, profil RFM, dan baris nasabah untuk segmentasi utama K-Means Full Data.",
+        "Halaman ini hanya memakai label K-Means Full Data",
+    )
+    options = ["Semua segmen"] + profile_all["segmen"].astype(str).tolist()
+    selected = st.selectbox("Pilih segmen", options)
+    profile = profile_all if selected == "Semua segmen" else profile_all[profile_all["segmen"] == selected]
+    distribution = distribution_all if selected == "Semua segmen" else distribution_all[distribution_all["segmen"] == selected]
+    a, b = st.columns([.9, 1.1], gap="large")
     with a:
-        st.plotly_chart(plot_distribution(kdist, "Anggota segmen terpilih"), use_container_width=True)
+        distribution_chart(distribution, "Anggota segmen · K-Means Full Data")
     with b:
-        st.markdown("#### Ringkasan RFM")
-        table = profile[["segmen_kmeans", "jumlah_nasabah", "persen_nasabah", "mean_recency", "median_recency",
-                         "mean_frequency", "median_frequency", "mean_monetary", "median_monetary"]].rename(columns={
-            "segmen_kmeans": "Segmen", "jumlah_nasabah": "Nasabah", "persen_nasabah": "Nasabah (%)",
-            "mean_recency": "Recency · rata-rata (hari)", "median_recency": "Recency · median (hari)",
-            "mean_frequency": "Frequency · rata-rata", "median_frequency": "Frequency · median",
-            "mean_monetary": "Monetary · rata-rata", "median_monetary": "Monetary · median",
+        st.markdown("#### Ringkasan profil RFM")
+        table = profile[[
+            "segmen", "cluster", "jumlah_nasabah", "persen_nasabah", "mean_recency", "median_recency",
+            "mean_frequency", "median_frequency", "mean_monetary", "median_monetary",
+        ]].rename(columns={
+            "segmen": "Segmen", "cluster": "Cluster", "jumlah_nasabah": "Nasabah", "persen_nasabah": "Nasabah (%)",
+            "mean_recency": "Recency · mean (hari)", "median_recency": "Recency · median (hari)",
+            "mean_frequency": "Frequency · mean", "median_frequency": "Frequency · median",
+            "mean_monetary": "Monetary · mean", "median_monetary": "Monetary · median",
         })
-        st.dataframe(table, hide_index=True, use_container_width=True,
-                     column_config={"Nasabah": st.column_config.NumberColumn(format="localized"),
-                                    "Nasabah (%)": st.column_config.NumberColumn(format="%.2f%%")})
+        st.dataframe(styled_table(table), hide_index=True, width="stretch")
 
     st.markdown("#### Perbandingan mean dan median")
-    st.caption("Setiap grafik memakai skala sendiri karena satuan RFM berbeda. Monetary dapat memiliki rentang nilai yang lebar.")
-    cols = st.columns(3, gap="medium")
-    specs = [("mean_recency", "median_recency", "Recency", "hari"),
-             ("mean_frequency", "median_frequency", "Frequency", "transaksi"),
-             ("mean_monetary", "median_monetary", "Monetary", "satuan nominal data")]
-    for col, (mean, median, title, unit) in zip(cols, specs):
+    st.caption("Tiap fitur memakai skala sendiri karena satuan dan rentang Recency, Frequency, dan Monetary berbeda.")
+    chart_cols = st.columns(3, gap="medium")
+    charts = [
+        ("mean_recency", "median_recency", "Recency", "hari"),
+        ("mean_frequency", "median_frequency", "Frequency", "transaksi"),
+        ("mean_monetary", "median_monetary", "Monetary", "nominal pada data"),
+    ]
+    for col, (mean_col, median_col, title, unit) in zip(chart_cols, charts):
         with col:
-            st.plotly_chart(plot_profile(profile, mean, median, title, unit), use_container_width=True)
+            profile_metric_chart(profile, mean_col, median_col, title, unit)
 
-    st.markdown("#### Eksplorasi data individual")
-    st.caption("Nilai berasal langsung dari CSV final. ID nasabah disembunyikan secara default.")
-    data_seg = rfm if selected == "Semua segmen" else rfm[rfm["segmen_kmeans"] == selected]
-    filt1, filt2, filt3 = st.columns([1, 1, 1.2])
-    with filt1:
-        max_rows = st.selectbox("Maksimum baris", [100, 500, 1000, 5000], index=1)
-    with filt2:
-        show_id = st.checkbox("Tampilkan ID nasabah", value=False)
-    with filt3:
-        query = st.text_input("Cari nilai pada ID (opsional)", disabled=not show_id)
-    if show_id and query.strip():
-        data_seg = data_seg[data_seg["customer_id"].astype(str).str.contains(query.strip(), regex=False)]
-    sample = data_seg.sample(n=min(int(max_rows), len(data_seg)), random_state=42) if len(data_seg) > max_rows else data_seg
-    columns = ["Recency", "Frequency", "Monetary", "cluster_kmeans", "segmen_kmeans"]
-    if show_id:
-        columns = ["customer_id"] + columns
-    styled_sample = (sample[columns].reset_index(drop=True).style
-                     .set_table_styles([
-                         {"selector": "th.col_heading", "props": [
-                             ("background-color", "#6A56B8"), ("color", "#FFFFFF"),
-                             ("font-weight", "700"), ("border-color", "#6A56B8"),
-                             ("padding", "10px 12px"),
-                         ]},
-                         {"selector": "td", "props": [
-                             ("background-color", "#FFFFFF"), ("color", "#26364C"),
-                             ("border-color", "#E1E7EF"), ("padding", "8px 12px"),
-                         ]},
-                     ], overwrite=False))
-    st.dataframe(styled_sample, hide_index=True, use_container_width=True,
-                 height=320, column_config={"Monetary": st.column_config.NumberColumn(format="%.2f")})
-    if len(data_seg) > len(sample):
-        st.caption(f"Menampilkan sampel {format_int(len(sample))} dari {format_int(len(data_seg))} baris yang sesuai filter (seed tetap untuk eksplorasi yang konsisten).")
+    st.markdown("#### Eksplorasi data individual · Full Data")
+    st.caption("Filter dan tabel ini menggunakan label K-Means Full Data. Pembatasan jumlah baris hanya mengatur tampilan dan tidak mengubah hasil model.")
+    full_rows = customers if selected == "Semua segmen" else customers[customers["segmen_kmeans"] == selected]
+    c1, c2, c3 = st.columns([1, 1.05, 1.2], gap="medium")
+    with c1:
+        limit = st.selectbox("Baris tabel", [100, 500, 1000, 5000], index=1)
+    with c2:
+        st.markdown('<div class="controls-align-spacer"></div>', unsafe_allow_html=True)
+        show_id = st.checkbox("Tampilkan customer_id", value=False)
+    with c3:
+        if show_id:
+            search_id = st.text_input("Cari customer_id")
+        else:
+            search_id = ""
+            st.caption("ID disembunyikan secara default")
+    if show_id and search_id.strip():
+        full_rows = full_rows[full_rows["customer_id"].astype(str).str.contains(search_id.strip(), regex=False)]
+    if full_rows.empty:
+        st.info("Tidak ada nasabah yang cocok dengan filter.")
+    else:
+        shown = full_rows.sample(n=min(int(limit), len(full_rows)), random_state=42) if len(full_rows) > limit else full_rows
+        columns = ["Recency", "Frequency", "Monetary", "cluster_kmeans", "segmen_kmeans"]
+        labels = {"Recency": "Recency (hari)", "Frequency": "Frequency (transaksi)", "Monetary": "Monetary (nominal)", "cluster_kmeans": "Cluster K-Means Full Data", "segmen_kmeans": "Segmen K-Means Full Data"}
+        if show_id:
+            columns.insert(0, "customer_id")
+            labels["customer_id"] = "Customer ID"
+        table = shown[columns].rename(columns=labels).reset_index(drop=True)
+        st.dataframe(
+            styled_table(table), hide_index=True, width="stretch", height=360,
+            column_config={"Monetary (nominal)": st.column_config.NumberColumn(format="%.2f")},
+        )
+        if len(full_rows) > len(shown):
+            st.caption(f"Menampilkan {fmt_int(len(shown))} dari {fmt_int(len(full_rows))} nasabah Full Data yang sesuai filter.")
 
 
-def render_insights(profiles, rfm):
-    page_header("Makna profil", "Segment Insights & Business Recommendations",
-                "Karakteristik tiap segmen dan rekomendasi bisnis yang dirumuskan dalam penelitian berdasarkan hasil segmentasi K-Means.")
+def insight_text(profile, other):
+    """Menyusun ringkasan karakteristik RFM dibanding segmen lainnya."""
+    def compare(col):
+        a, b = float(profile[col]), float(other[col])
+        return "lebih rendah" if a < b else "lebih tinggi" if a > b else "setara"
 
-    # Read the cluster-to-segment mapping from the final K-Means labels in the CSV.
-    mapping_rows = rfm[["cluster_kmeans", "segmen_kmeans"]].drop_duplicates()
-    if mapping_rows["cluster_kmeans"].duplicated().any():
-        st.error("Pemetaan cluster ke nama segmen pada data K-Means tidak konsisten.")
-        return
-    cluster_to_segment = {
-        int(float(row["cluster_kmeans"])): row["segmen_kmeans"]
-        for _, row in mapping_rows.iterrows()
-    }
-    recommendations = {
-        0: {
-            "icon": "loyalty",
-            "strategy": "Meningkatkan strategi retensi dan peningkatan loyalitas, dengan:",
+    return (
+        f"Median Recency {fmt_num(profile['median_recency'], 0)} hari "
+        f"({compare('median_recency')} daripada {other['segmen']}), "
+        f"median Frequency {fmt_num(profile['median_frequency'], 0)} transaksi "
+        f"({compare('median_frequency')} daripada {other['segmen']}), dan "
+        f"median Monetary {fmt_money(profile['median_monetary'])} nominal "
+        f"({compare('median_monetary')} daripada {other['segmen']})."
+    )
+
+
+def render_insights(data):
+    """Menampilkan karakteristik segmen dan rekomendasi bisnis."""
+    profiles = subset_rows(data["profiles"], "K-Means", "Full Data").sort_values("cluster")
+    page_header(
+        "Karakteristik dan implikasi", "Segment Insights & Business Recommendations",
+        "Interpretasi dan usulan strategi berikut mengacu pada profil K-Means Full Data; efektivitas rekomendasi belum diuji.",
+        "Basis interpretasi · K-Means Full Data",
+    )
+    recommendation_map = {
+        "Aktif": {
+            "icon": '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6.5"/><path d="m8.2 13.1-1.7 8 5.5-3 5.5 3-1.7-8"/><path d="m12 4.8 1 2 2.2.3-1.6 1.6.4 2.2-2-1-2 1 .4-2.2-1.6-1.6 2.2-.3z"/></svg>',
+            "title": "Strategi Retensi dan Peningkatan Loyalitas",
             "items": [
                 "Memberikan poin atau reward berdasarkan frekuensi transaksi.",
-                "Memberikan promosi berdasarkan kategori transaksi yang sering digunakan, seperti Retail, Food & Drink, dan E-Commerce.",
+                "Memberikan promosi berdasarkan kategori transaksi yang sering digunakan, seperti Retail, Food & Dining, dan E-Commerce.",
                 "Memberikan penawaran khusus atau program apresiasi yang meningkatkan keterlibatan untuk mempertahankan aktivitas transaksi.",
                 "Menawarkan produk atau layanan perbankan tambahan yang relevan dengan kebutuhan nasabah (cross-selling).",
             ],
         },
-        1: {
-            "icon": "reactivation",
-            "strategy": "Menerapkan strategi reaktivasi dan peningkatan aktivitas, dengan:",
+        "Pasif": {
+            "icon": '<svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4M19 3.5 21 2M5 3.5 3 2"/></svg>',
+            "title": "Strategi Reaktivasi dan Peningkatan Aktivitas",
             "items": [
                 "Mengirimkan notifikasi atau penawaran khusus untuk mendorong nasabah kembali bertransaksi.",
                 "Memberikan cashback atau potongan biaya untuk mendorong transaksi berikutnya.",
@@ -389,174 +592,185 @@ def render_insights(profiles, rfm):
             ],
         },
     }
-    if any(cluster_id not in cluster_to_segment for cluster_id in recommendations):
-        st.error("CSV K-Means belum menyediakan pemetaan untuk Cluster 0 dan Cluster 1.")
-        return
-
-    profiles = profiles.copy()
-    for metric in ["median_recency", "median_frequency", "median_monetary"]:
-        profiles[metric] = pd.to_numeric(profiles[metric], errors="coerce")
-    profiles_by_segment = profiles.set_index("segmen_kmeans", drop=False)
-    card_html_list = []
-
-    for cluster_id in (0, 1):
-        segment = cluster_to_segment[cluster_id]
-        if segment not in profiles_by_segment.index:
-            card_html_list.append(
-                f'<div class="insight-card-content" style="--card-bg:#F8FAFD;--card-edge:#D9E0EA">'
-                f'<b>Profil untuk segmen {segment} tidak ditemukan.</b></div>'
-            )
+    cards = []
+    for _, profile in profiles.iterrows():
+        segment = str(profile["segmen"])
+        recommendation = recommendation_map.get(segment)
+        if not recommendation:
             continue
-
-        row = profiles_by_segment.loc[segment]
-        strategy = recommendations[cluster_id]
-        color = COLORS.get(segment, "#6A56B8")
-        other_profiles = profiles[profiles["segmen_kmeans"] != segment]
-        comparisons = []
-        if not other_profiles.empty:
-            other = other_profiles.iloc[0]
-            for metric, label in [("median_recency", "Recency"),
-                                  ("median_frequency", "Frequency"),
-                                  ("median_monetary", "Monetary")]:
-                value, other_value = float(row[metric]), float(other[metric])
-                direction = "lebih rendah" if value < other_value else "lebih tinggi" if value > other_value else "setara"
-                comparisons.append(f"median {label} {direction} daripada segmen {other['segmen_kmeans']}")
-        context = (
-            f"Profil median: Recency {format_decimal(row['median_recency'], 0)} hari, "
-            f"Frequency {format_decimal(row['median_frequency'], 0)} transaksi, "
-            f"dan Monetary {fmt_money(row['median_monetary'])}. "
-            + ("; ".join(comparisons).capitalize() + "." if comparisons else "")
+        other_rows = profiles[profiles["segmen"] != segment]
+        other = other_rows.iloc[0] if not other_rows.empty else profile
+        accent = SEGMENT_COLORS.get(segment, "#6953B8")
+        pastel = "#F1EDFA" if segment == "Aktif" else "#FCF5E9"
+        edge = "#DED6F0" if segment == "Aktif" else "#F0E0C4"
+        bullets = "".join(f"<li>{escape(item)}</li>" for item in recommendation["items"])
+        cards.append(
+            f'<article class="insight-card" style="--card-bg:{pastel};--card-edge:{edge};--accent:{accent}">'
+            f'<div class="insight-top"><div class="insight-icon" style="--icon-bg:{"#E7E0F5" if segment == "Aktif" else "#F7EBD5"};--accent:{accent}">{recommendation["icon"]}</div>'
+            f'<div><div class="insight-kicker">Cluster {fmt_int(profile["cluster"])} · K-Means Full Data</div>'
+            f'<div class="insight-title">{escape(segment)}</div></div></div>'
+            f'<div><b>{fmt_int(profile["jumlah_nasabah"])}</b> nasabah · {fmt_num(profile["persen_nasabah"])}%</div>'
+            f'<div class="insight-stats">'
+            f'<div class="insight-stat"><div class="insight-stat-label">Recency · median</div><div class="insight-stat-value">{fmt_num(profile["median_recency"], 0)} hari</div></div>'
+            f'<div class="insight-stat"><div class="insight-stat-label">Frequency · median</div><div class="insight-stat-value">{fmt_num(profile["median_frequency"], 0)} transaksi</div></div>'
+            f'<div class="insight-stat"><div class="insight-stat-label">Monetary · median</div><div class="insight-stat-value">{fmt_money(profile["median_monetary"])}</div></div></div>'
+            f'<div class="section-title">Karakteristik berdasarkan profil RFM</div>'
+            f'<div class="context-box">{escape(insight_text(profile, other))}</div>'
+            f'<div class="section-title">Rekomendasi bisnis</div>'
+            f'<div class="recommendation-title">{escape(recommendation["title"])}</div>'
+            f'<ul class="recommendations">{bullets}</ul></article>'
         )
-        bullet_html = "".join(f"<li>{item}</li>" for item in strategy["items"])
-        icon_bg = "#EEF2F8" if cluster_id == 0 else "#FFF5E3"
-        card_bg = "#F0F5FC" if cluster_id == 0 else "#FFF8EC"
-        card_edge = "#DCE6F3" if cluster_id == 0 else "#F1E2C5"
-        icon_html = CARD_ICONS[strategy["icon"]]
-        card_html = (
-            f'<div class="insight-card-content" style="--card-bg:{card_bg};--card-edge:{card_edge}">'
-            f'<div class="insight-top"><div class="insight-icon" style="color:{color};background:{icon_bg}">{icon_html}</div>'
-            f'<div><div class="insight-cluster">Cluster {cluster_id} · Segmen K-Means</div>'
-            f'<div class="insight-title"><span style="color:{color}">{segment}</span></div></div></div>'
-            f'<div><b>{format_int(row["jumlah_nasabah"])}</b> nasabah · {format_decimal(row["persen_nasabah"])}% dari dataset</div>'
-            f'<div class="insight-strategy">{strategy["strategy"]}</div>'
-            f'<div class="insight-metrics">'
-            f'<div class="insight-metric"><div class="insight-metric-label">Recency · median</div><div class="insight-metric-value">{format_decimal(row["median_recency"], 0)} hari</div></div>'
-            f'<div class="insight-metric"><div class="insight-metric-label">Frequency · median</div><div class="insight-metric-value">{format_decimal(row["median_frequency"], 0)} transaksi</div></div>'
-            f'<div class="insight-metric"><div class="insight-metric-label">Monetary · median</div><div class="insight-metric-value">{fmt_money(row["median_monetary"])}</div></div>'
-            f'</div><div class="card-section-title">Karakteristik berdasarkan profil RFM</div>'
-            f'<div class="insight-context">{context}</div>'
-            f'<div class="card-section-title">Rekomendasi bisnis</div><ul class="recommendation-list">{bullet_html}</ul></div>'
-        )
-        card_html_list.append(card_html)
+    st.markdown(f'<div class="insight-grid">{"".join(cards)}</div>', unsafe_allow_html=True)
+    st.info("Berdasarkan analisis transaksi, Retail, Food & Dining, dan E-Commerce termasuk kategori dengan proporsi terbesar pada segmen Aktif. Rekomendasi ini merupakan usulan dan efektivitasnya tetap perlu diuji.")
 
-    st.markdown(
-        f'<div class="insight-card-grid">{"".join(card_html_list)}</div>',
-        unsafe_allow_html=True,
+
+def render_comparison(data):
+    """Menampilkan perbandingan K-Means dan K-Medoids pada sampel."""
+    evaluation = data["evaluation"].set_index("algoritma")
+    km, med = evaluation.loc["K-Means"], evaluation.loc["K-Medoids"]
+    sample, profiles = data["sample"], data["profiles"]
+    n_sample = len(sample)
+    agreement_count = int((sample["cluster_kmeans_sample"].astype(float) == sample["cluster_kmedoids_sample"].astype(float)).sum())
+    agreement = agreement_count / n_sample * 100 if n_sample else 0
+    page_header(
+        "Perbandingan algoritma", "Model Comparison",
+        "Perbandingan K-Means dan K-Medoids yang keduanya dilatih pada nasabah sampel yang sama.",
+        f"Hanya perbandingan Sampel · {fmt_int(n_sample)} nasabah · tidak mewakili segmentasi Full Data",
     )
-
-    st.info("Rekomendasi merupakan implikasi bisnis berdasarkan pola pada hasil penelitian; efektivitasnya perlu diuji sebelum diterapkan.")
-
-
-def render_comparison(evaluation, distribution, rfm):
-    page_header("Evaluasi algoritma", "Model Comparison",
-                "Perbandingan metrik penelitian. K-Means tetap menjadi sumber segmentasi utama pada tiga halaman sebelumnya.")
-    evaluation = evaluation.copy()
-    evaluation["algoritma"] = evaluation["algoritma"].astype(str)
-    kmeans = evaluation[evaluation["algoritma"].str.casefold() == "k-means"]
-    kmedoids = evaluation[evaluation["algoritma"].str.casefold() == "k-medoids"]
-    if len(kmeans) != 1 or len(kmedoids) != 1:
-        st.error("CSV evaluasi harus berisi tepat satu baris untuk K-Means dan satu baris untuk K-Medoids.")
-        return
-    km, med = kmeans.iloc[0], kmedoids.iloc[0]
-    delta = abs(float(km["silhouette_score"]) - float(med["silhouette_score"]))
-    metric_cards = [
-        ("Silhouette · K-Means", format_decimal(km["silhouette_score"], 4), "score", "#6A56B8", "#F0EDFA"),
-        ("Silhouette · K-Medoids", format_decimal(med["silhouette_score"], 4), "medoid", "#D49432", "#FBF3E6"),
-        ("Selisih absolut", format_decimal(delta, 4), "difference", "#8775D0", "#F2F0FB"),
+    st.markdown("#### Metrik model · Sampel 5000")
+    metrics = [
+        ("Silhouette · K-Means Sampel", fmt_num(km["silhouette_score"], 4), "score", "#6953B8", "#F0EDFA"),
+        ("Silhouette · K-Medoids Sampel", fmt_num(med["silhouette_score"], 4), "medoid", "#D39235", "#FBF3E6"),
+        ("Inertia · K-Means Sampel", fmt_num(km["inertia"], 4), "score", "#6953B8", "#F0EDFA"),
+        ("Inertia · K-Medoids Sampel", fmt_num(med["inertia"], 4), "medoid", "#D39235", "#FBF3E6"),
+        ("Agreement label", f"{fmt_num(agreement)}%", "agreement", "#8975CE", "#F2EFFB"),
     ]
-    for col, (label, value, icon, accent, icon_bg) in zip(st.columns(3, gap="small"), metric_cards):
-        render_icon_metric(col, label, value, icon, accent, icon_bg)
+    for col, (label, value, icon, accent, icon_bg) in zip(st.columns(5, gap="small"), metrics):
+        metric_card(col, label, value, icon, accent, icon_bg)
 
-    plot_data = evaluation.copy()
-    plot_data["silhouette_score"] = pd.to_numeric(plot_data["silhouette_score"], errors="coerce")
-    fig = px.bar(plot_data, x="algoritma", y="silhouette_score", color="algoritma",
-                 color_discrete_map={"K-Means": "#6A56B8", "K-Medoids": "#D49432"}, text="silhouette_score")
-    fig.update_traces(texttemplate="%{text:.4f}", textposition="outside", cliponaxis=False)
-    fig.update_layout(title="Silhouette Score pada subset evaluasi yang sama", showlegend=False,
-                      xaxis_title="", yaxis_title="Silhouette Score", yaxis=dict(range=[0, max(.4, float(plot_data["silhouette_score"].max()) * 1.2)], gridcolor="#EAF0F2"),
-                      plot_bgcolor="white", paper_bgcolor="white", margin=dict(l=10, r=10, t=55, b=5),
-                      font=dict(family="Arial, sans-serif", color="#102344"))
-    st.plotly_chart(fig, use_container_width=True)
-    st.warning(f"Selisih Silhouette {format_decimal(delta, 4)} sangat kecil. Nilai ini tidak cukup untuk menyatakan keunggulan substantif salah satu algoritma.")
+    rt_cols = st.columns(2, gap="small")
+    metric_card(rt_cols[0], "Runtime K-Means · Sampel", f"{fmt_num(km['runtime_detik'], 6)} detik", "runtime", "#6953B8", "#F0EDFA")
+    metric_card(rt_cols[1], "Runtime K-Medoids · Sampel", f"{fmt_num(med['runtime_detik'], 6)} detik", "runtime", "#D39235", "#FBF3E6")
+    st.caption("Runtime diukur saat kedua model dilatih dengan 5.000 nasabah yang sama. Waktu komputasi dapat berubah sesuai lingkungan yang digunakan.")
 
-    rows = []
-    for _, row in evaluation.iterrows():
-        runtime = "Tidak tercatat" if pd.isna(row["runtime_detik"]) else f'{format_decimal(row["runtime_detik"])} detik'
-        rows.append({"Aspek": row["algoritma"], "Jumlah cluster": format_int(row["jumlah_cluster"]),
-                     "Data training": format_int(row["jumlah_data_training"]),
-                     "Data evaluasi Silhouette": format_int(row["jumlah_data_silhouette"]),
-                     "Silhouette": format_decimal(row["silhouette_score"], 4),
-                     "Runtime fit": runtime, "Pusat cluster": row["pusat_klaster"]})
-    st.markdown("#### Ringkasan perbandingan")
-    st.dataframe(pd.DataFrame(rows).set_index("Aspek").T, use_container_width=True)
+    score_data = evaluation.reset_index()
+    score_col, inertia_col = st.columns(2, gap="medium")
+    with score_col:
+        silhouette_chart = px.bar(
+            score_data, x="algoritma", y="silhouette_score", color="algoritma", text="silhouette_score",
+            color_discrete_map=ALGORITHM_COLORS,
+        )
+        silhouette_chart.update_traces(texttemplate="%{text:.4f}", textposition="outside", cliponaxis=False)
+        silhouette_chart.update_layout(
+            title="Silhouette pada subset evaluasi yang sama", showlegend=False,
+            xaxis_title="", yaxis_title="Silhouette Score",
+            yaxis=dict(range=[0, max(.4, float(score_data["silhouette_score"].max()) * 1.2)], gridcolor="#EEEAF5"),
+            plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
+            margin=dict(l=10, r=10, t=52, b=8),
+        )
+        st.plotly_chart(silhouette_chart, width="stretch")
+
+    with inertia_col:
+        inertia_chart = px.bar(
+            score_data, x="algoritma", y="inertia", color="algoritma", text="inertia",
+            color_discrete_map=ALGORITHM_COLORS,
+        )
+        inertia_chart.update_traces(texttemplate="%{text:,.2f}", textposition="outside", cliponaxis=False)
+        inertia_chart.update_layout(
+            title="Elbow (Inertia) pada subset evaluasi yang sama", showlegend=False,
+            xaxis_title="", yaxis_title="Inertia",
+            yaxis=dict(range=[0, float(score_data["inertia"].max()) * 1.2], gridcolor="#EEEAF5"),
+            plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
+            margin=dict(l=10, r=10, t=52, b=8),
+        )
+        st.plotly_chart(inertia_chart, width="stretch")
+
+    delta = abs(float(km["silhouette_score"]) - float(med["silhouette_score"]))
+    st.info(f"Selisih Silhouette {fmt_num(delta, 4)}. Interpretasikan bersama konteks data dan metode; jangan menganggap selisih ini sebagai bukti keunggulan substantif.")
+    st.caption("Inertia dibaca bersama Silhouette. Inertia yang lebih kecil berarti titik lebih rapat ke pusat cluster, tetapi hanya dapat dibandingkan pada data dan K yang sama. Inertia Full Data tidak sebanding dengan Inertia sampel. Jangan menyimpulkan satu algoritma lebih baik hanya dari selisih Inertia.")
+
+    st.markdown("#### Ringkasan metodologi perbandingan")
+    summary = pd.DataFrame([
+        {"Algoritma": alg, "Basis": "Sampel 5000", "Jumlah cluster": int(row["jumlah_cluster"]),
+         "Data training": fmt_int(row["jumlah_data_training"]), "Data evaluasi Silhouette": fmt_int(n_sample),
+         "Silhouette": fmt_num(row["silhouette_score"], 4), "Inertia (Elbow)": fmt_num(row["inertia"], 4),
+         "Runtime fit": f"{fmt_num(row['runtime_detik'], 6)} detik",
+         "Pusat cluster": row["pusat_klaster"]}
+        for alg, row in [("K-Means", km), ("K-Medoids", med)]
+    ])
+    st.dataframe(styled_table(summary), hide_index=True, width="stretch")
     st.caption("Centroid adalah titik rata-rata anggota cluster. Medoid adalah salah satu nasabah aktual yang mewakili cluster.")
-    st.info("K-Means dilatih menggunakan seluruh 65.333 nasabah, sedangkan K-Medoids dilatih pada sampel 5.000 nasabah. Silhouette untuk keduanya dihitung pada subset 5.000 nasabah yang sama. Runtime K-Means tidak tercatat; runtime K-Medoids adalah hasil fit pada sampel tersebut.")
+    st.info("Notebook menggunakan Recency, log1p(Frequency), dan log1p(Monetary), lalu StandardScaler. K-Means dan K-Medoids pada halaman ini memakai 5.000 baris sampel yang sama pada representasi RFM berskala tersebut.")
 
-    st.markdown("#### Distribusi label pada dataset")
-    st.caption("Label K-Medoids tersedia untuk seluruh data setelah penugasan/pemetaan dalam prosedur notebook; model fit menggunakan sampel 5.000. Distribusi ini bukan ukuran data training.")
-    selected_alg = st.radio("Algoritma distribusi", ["K-Means", "K-Medoids"], horizontal=True)
-    dist = distribution[distribution["algoritma"].str.casefold() == selected_alg.casefold()]
-    if not dist.empty:
-        st.plotly_chart(plot_distribution(dist, f"Distribusi label {selected_alg} pada {format_int(len(rfm))} baris"), use_container_width=True)
-        st.dataframe(dist[["cluster", "segmen", "jumlah_nasabah", "persen_nasabah"]].rename(columns={
-            "cluster": "Cluster", "segmen": "Segmen", "jumlah_nasabah": "Nasabah", "persen_nasabah": "Nasabah (%)"
-        }), hide_index=True, use_container_width=True)
+    st.markdown("#### Distribusi label pada sampel yang sama")
+    sample_distribution = subset_rows(data["distribution"], "K-Means", "Sampel 5000").copy()
+    sample_distribution = pd.concat([
+        sample_distribution,
+        subset_rows(data["distribution"], "K-Medoids", "Sampel 5000"),
+    ], ignore_index=True)
+    distribution_chart(sample_distribution, "Distribusi cluster · K-Means vs K-Medoids Sampel 5000", grouped=True)
+
+    sample_profiles = profiles[profiles["basis_data"] == "Sampel 5000"].copy()
+    sample_profiles["model"] = sample_profiles["algoritma"]
+    sample_profiles["segmen / cluster"] = sample_profiles.apply(lambda row: f"{row['segmen']} · {fmt_int(row['cluster'])}", axis=1)
+    wide = sample_profiles.pivot(index="segmen / cluster", columns="model", values=["median_recency", "median_frequency", "median_monetary"])
+    wide.columns = [f"{metric.replace('median_', '').capitalize()} · {alg}" for metric, alg in wide.columns]
+    st.markdown("#### Profil median RFM · Sampel 5000")
+    st.dataframe(styled_table(wide.reset_index()), hide_index=True, width="stretch")
+
+    st.markdown("#### Agreement dan tabulasi silang")
+    st.caption(f"Penomoran cluster K-Medoids diselaraskan dengan K-Means agar kelompok yang paling mirip memakai nomor yang sama. Setelah penyelarasan, kedua model memberi label sama kepada {fmt_int(agreement_count)} dari {fmt_int(n_sample)} nasabah ({fmt_num(agreement)}%).")
+    cross = pd.crosstab(sample["cluster_kmeans_sample"].astype(int), sample["cluster_kmedoids_sample"].astype(int))
+    cluster_ids = sorted(set(cross.index).union(cross.columns))
+    cross = cross.reindex(index=cluster_ids, columns=cluster_ids, fill_value=0)
+    fig = px.imshow(
+        cross, text_auto=True, aspect="auto", color_continuous_scale=["#F4F2FA", "#6953B8"],
+        labels={"x": "Cluster K-Medoids (Sampel)", "y": "Cluster K-Means (Sampel)", "color": "Nasabah"},
+        x=[f"Cluster {i}" for i in cluster_ids], y=[f"Cluster {i}" for i in cluster_ids],
+    )
+    fig.update_layout(plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"), margin=dict(l=10, r=10, t=15, b=10))
+    st.plotly_chart(fig, width="stretch")
+    st.caption("Setiap sel menunjukkan jumlah nasabah dengan pasangan label cluster pada dua model. K-Means Full Data tidak digunakan dalam tabel silang ini.")
+
+
+def main():
+    """Menjalankan validasi, navigasi, dan halaman yang dipilih pengguna."""
+    # Jangan tampilkan halaman jika file hasil penelitian belum valid.
+    try:
+        data, validation_issues = load_and_validate()
+    except Exception as exc:
+        st.error(f"Dashboard tidak dapat membaca atau memvalidasi CSV: {exc}")
+        st.stop()
+
+    if validation_issues:
+        st.error("Validasi menemukan ketidaksesuaian. Bagian dashboard yang bergantung pada data ini tidak ditampilkan.")
+        for issue in validation_issues:
+            st.write(f"- {issue}")
+        st.stop()
+
+    # Navigasi dan informasi jumlah nasabah ditampilkan di sidebar.
+    with st.sidebar:
+        st.markdown("<div class='eyebrow'>Dashboard penelitian</div>", unsafe_allow_html=True)
+        st.markdown("## Analisis RFM")
+        st.caption("Perbandingan K-Means dan K-Medoids")
+        page = st.radio("Navigasi", PAGES, label_visibility="collapsed")
+        st.markdown("---")
+        st.caption(f"Nasabah Full Data · {fmt_int(len(data['customers']))}")
+        st.caption(f"Sampel comparison · {fmt_int(len(data['sample']))}")
+
+    # Tampilkan isi sesuai halaman yang dipilih.
+    if page == "Overview":
+        render_overview(data)
+    elif page == "Customer Segmentation":
+        render_segmentation(data)
+    elif page == "Segment Insights & Business Recommendations":
+        render_insights(data)
     else:
-        st.warning(f"Distribusi untuk {selected_alg} tidak tersedia pada CSV.")
+        render_comparison(data)
 
-    # Label final pada CSV telah diselaraskan dalam notebook; agreement dihitung dari label tersebut.
-    matches = (rfm["cluster_kmeans"].astype(str) == rfm["cluster_kmedoids"].astype(str)).mean() * 100
-    st.markdown("#### Agreement label")
-    render_icon_metric(st.columns(3, gap="small")[0], "Nasabah dengan label cluster sama", f"{format_decimal(matches)}%",
-                       "agreement", "#6A56B8", "#F0EDFA")
-    st.caption("Dihitung dari label K-Means dan K-Medoids yang sudah diselaraskan dalam prosedur notebook; angka ini bukan ukuran kesetaraan kualitas model.")
-
-
-data, load_issues = read_data()
-if load_issues:
-    st.error("Data belum dapat dimuat dengan lengkap. Periksa file dan skema CSV berikut:")
-    for issue in load_issues:
-        st.write(f"- {issue}")
-    st.stop()
-
-rfm = data["rfm_customers.csv"]
-profiles = data["profil_segmen_kmeans.csv"]
-evaluation = data["evaluasi_model.csv"]
-distribution = data["distribusi_cluster.csv"]
-
-consistency_issues = validate_consistency(rfm, profiles, evaluation, distribution)
-with st.sidebar:
-    st.markdown("<div class='eyebrow'>Dashboard penelitian</div>", unsafe_allow_html=True)
-    st.markdown("## Analisis RFM")
-    st.caption("Perbandingan K-Means dan K-Medoids")
-    page = st.radio("Navigasi halaman", PAGES, label_visibility="collapsed")
     st.markdown("---")
-    st.caption("Sumber utama segmentasi: K-Means")
-    st.caption(f"Data final · {format_int(len(rfm))} nasabah")
 
-if consistency_issues:
-    with st.expander("Peringatan validasi data", expanded=True):
-        for issue in consistency_issues:
-            st.warning(issue)
 
-if page == "Overview":
-    render_overview(rfm, profiles, evaluation, distribution)
-elif page == "Customer Segmentation":
-    render_segmentation(rfm, profiles, distribution)
-elif page == "Segment Insights & Business Recommendations":
-    render_insights(profiles, rfm)
-else:
-    render_comparison(evaluation, distribution, rfm)
-
-st.markdown("---")
-st.caption("Sumber: CSV final penelitian · Recency dihitung terhadap snapshot 1 Januari 2024 · Semua nilai ditampilkan tanpa melatih ulang model.")
+# Titik awal aplikasi saat dijalankan Streamlit.
+if __name__ == "__main__":
+    main()

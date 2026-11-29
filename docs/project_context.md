@@ -1,66 +1,57 @@
 # Konteks Penelitian
 
 ## Judul
-Perbandingan K-Means dan K-Medoids dalam Segmentasi Nasabah Bank Menggunakan Analisis RFM
 
-## Tujuan
-Segmentasi nasabah berdasarkan perilaku transaksi dengan fitur RFM, kemudian membandingkan hasil K-Means dan K-Medoids.
+**Perbandingan Algoritma K-Means dan K-Medoids untuk Segmentasi Nasabah Bank Berdasarkan Perilaku Transaksi Menggunakan Analisis RFM**
 
-## Dataset dan periode
-- Dataset: Indian Banking Transactions 2019–2024 dari Kaggle.
-- Periode analisis: 1 Januari 2019 sampai 31 Desember 2023 (tanggal akhir eksklusif sebelum 1 Januari 2024).
-- Snapshot date Recency: 1 Januari 2024.
-- Transaksi yang digunakan: transaction_direction = Debit dan transaction_status = Success.
-- Nasabah tanpa transaksi yang memenuhi filter tidak masuk perhitungan RFM.
+Penelitian menggunakan data transaksi perbankan India pada 1 Januari 2019 sampai 31 Desember 2023. Transaksi yang dianalisis berstatus `Success`, bertipe `Debit`, memiliki `customer_id` dan tanggal transaksi yang valid, serta memiliki nominal lebih dari nol.
 
-## Definisi fitur
-- Recency: hari antara snapshot date dan tanggal transaksi terakhir nasabah.
-- Frequency: jumlah transaction_id unik nasabah.
-- Monetary: jumlah transaction_amount transaksi yang memenuhi filter.
-- customer_id adalah identifier/grouping, bukan fitur clustering.
+## Pembentukan fitur RFM
 
-## Hasil final yang menjadi acuan
-- Total nasabah pada dataset RFM final: 65.333.
-- K optimal: 2.
-- K-Means adalah algoritma utama untuk dashboard segmentasi.
-- K-Medoids hanya ditampilkan pada halaman perbandingan.
+Tabel RFM dibentuk pada tingkat nasabah dari transaksi yang memenuhi kriteria penelitian.
 
-## Hasil evaluasi
-| Metrik | K-Means | K-Medoids |
-|---|---:|---:|
-| Jumlah cluster | 2 | 2 |
-| Data training | 65.333 | 5.000 |
-| Data evaluasi Silhouette | 5.000 | 5.000 |
-| Silhouette Score | 0,3510 | 0,3514 |
-| Runtime | Tidak tercatat | 1,16 detik |
-| Representasi pusat cluster | Centroid (rata-rata) | Medoid (nasabah nyata) |
+| Fitur | Perhitungan |
+|---|---|
+| Recency | Selisih hari antara 1 Januari 2024 dan tanggal transaksi terakhir nasabah |
+| Frequency | Jumlah `transaction_id` unik milik nasabah |
+| Monetary | Jumlah `transaction_amount` milik nasabah |
 
-Silhouette kedua algoritma dihitung pada subset 5.000 nasabah yang sama. K-Means dilatih menggunakan seluruh 65.333 nasabah, sedangkan K-Medoids dilatih pada sampel 5.000 nasabah. Perbedaan ukuran training perlu disampaikan sebagai keterbatasan perbandingan.
+`customer_id` berfungsi sebagai pengenal dan kunci pengelompokan. Kolom tersebut tidak digunakan sebagai fitur clustering. Sebelum clustering, Frequency dan Monetary ditransformasi menggunakan `log1p`, kemudian ketiga fitur RFM distandardisasi dengan `StandardScaler`.
 
-Runtime K-Means tidak tercatat. Jangan mengisi dengan 0 atau mengestimasi.
+## Segmentasi utama: K-Means Full Data
 
-Selisih Silhouette Score sebesar 0,0004 sangat kecil. Jangan menyimpulkan salah satu algoritma unggul secara substantif hanya berdasarkan selisih ini.
+K-Means dengan K=2 dilatih pada seluruh 78.866 nasabah. Hasilnya menjadi dasar segmentasi utama dashboard.
 
-## Hasil profil K-Means
-- Aktif (cluster 0): 34.369 nasabah (52,61%).
-  - Mean Recency: 160,45; median: 131.
-  - Mean Frequency: 2,84; median: 3.
-  - Mean Monetary: 84.419,30; median: 14.728,10.
-- Pasif (cluster 1): 30.964 nasabah (47,39%).
-  - Mean Recency: 383,61; median: 392.
-  - Mean Frequency: 1,25; median: 1.
-  - Mean Monetary: 10.619,66; median: 2.000.
+| Cluster | Segmen | Nasabah | Persentase |
+|---:|---|---:|---:|
+| 0 | Aktif | 51.790 | 65,67% |
+| 1 | Pasif | 27.076 | 34,33% |
 
-## Distribusi K-Medoids (label tersedia pada file individual)
-- Aktif (cluster 0): 35.112 nasabah (53,74%).
-- Pasif (cluster 1): 30.221 nasabah (46,26%).
-- Label K-Medoids pada file individual tersedia untuk seluruh 65.333 baris. Pastikan dashboard menyatakan bahwa model fit menggunakan 5.000 sampel; label untuk keseluruhan data adalah hasil penugasan/pemetaan jika memang sesuai prosedur notebook. Jangan menyimpulkan mekanismenya lebih jauh tanpa memeriksa notebook.
+Evaluasi untuk K-Means Full Data pada K=2 menghasilkan Silhouette **0,364788** dan Inertia **144195,839540**. Kedua nilai tersebut dihitung pada data RFM yang telah ditransformasi dan distandardisasi.
 
-## Agreement
-- Agreement label yang dilaporkan: 96,94%; verifikasi dari file/hasil notebook sebelum menampilkan.
-- Jangan menghitung agreement dari nomor cluster mentah tanpa menyelaraskan label cluster terlebih dahulu, karena label cluster bisa tertukar.
+## Perbandingan algoritma pada sampel
 
-## Prinsip
-- Gunakan file CSV final sebagai sumber angka utama.
-- Jangan training ulang, preprocessing ulang, atau mengubah hasil.
-- Jangan membuat angka, kolom, atau interpretasi yang tidak didukung data.
+Perbandingan K-Means dan K-Medoids menggunakan 5.000 nasabah yang dipilih dengan `RandomState(42)`. Kedua model menggunakan baris nasabah, fitur RFM, preprocessing, dan K=2 yang sama. Label K-Medoids diselaraskan dengan label K-Means sebelum menghitung agreement.
+
+| Algoritma | Silhouette | Inertia | Runtime tercatat | Pusat cluster |
+|---|---:|---:|---:|---|
+| K-Means Sampel 5000 | 0,3603 | 9186,8402 | 0,031753 detik | Centroid |
+| K-Medoids Sampel 5000 | 0,3349 | 9560,7009 | 1,936308 detik | Medoid |
+
+Silhouette dan Inertia pada tabel dihitung pada sampel yang sama dalam ruang fitur RFM terstandardisasi. Inertia K-Medoids dihitung secara manual sebagai jumlah kuadrat jarak nasabah ke medoid klasternya, menggunakan definisi yang sama seperti K-Means. Nilai Inertia membantu membaca kekompakan dalam basis data dan K yang sama; perbedaan nilai saja tidak menunjukkan bahwa satu algoritma lebih baik.
+
+Setelah penyelarasan label, 4.597 dari 5.000 nasabah memiliki label cluster yang sama (91,94%). Label K-Medoids hanya digunakan untuk perbandingan pada sampel, bukan sebagai segmentasi seluruh nasabah.
+
+Runtime yang dicatat adalah hasil pengukuran pada eksekusi notebook. Waktu dapat berbeda menurut lingkungan komputasi.
+
+## Interpretasi segmen
+
+Cluster 0 diberi nama Aktif dan Cluster 1 diberi nama Pasif berdasarkan perbandingan profil RFM. Pada K-Means Full Data, segmen Aktif memiliki median Recency 195 hari, Frequency 5 transaksi, dan Monetary 43.888,20. Segmen Pasif memiliki median Recency 649 hari, Frequency 2 transaksi, dan Monetary 5.692,65.
+
+Rekomendasi bisnis pada dashboard merupakan usulan berdasarkan karakteristik segmen. Penelitian ini tidak menguji efektivitas rekomendasi tersebut.
+
+## Sumber hasil dan perlindungan data
+
+Notebook `bank_segmentation_datmin.ipynb` mencatat proses analisis dan evaluasi. Berkas pada folder `data/` merupakan hasil ekspor yang dibaca dashboard. Metrik K-Means Full Data ditampilkan dari hasil evaluasi K=2 di notebook; metrik perbandingan sampel dibaca dari `evaluasi_model.csv`.
+
+Tabel eksplorasi menyembunyikan `customer_id` secara default.
