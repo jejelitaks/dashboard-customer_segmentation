@@ -43,6 +43,7 @@ ALGORITHM_COLORS = {"K-Means": "#6953B8", "K-Medoids": "#D39235"}
 KMEANS_FULL_DATA_SILHOUETTE = 0.364788
 # Full-data K-Means inertia from the final notebook, with K=2.
 KMEANS_FULL_DATA_INERTIA = 144195.839540
+TABLE_PAGE_SIZE = 100
 
 ICONS = {
     "customers": '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
@@ -123,7 +124,10 @@ st.markdown(
     [data-testid="stMetric"] { background:#FFFFFF; border:1px solid #E5E1EF; border-radius:12px; padding:15px; border-top:3px solid #6953B8; box-shadow:0 3px 12px rgba(50,42,90,.045); }
     [data-testid="stMetricLabel"] { color:#6C6880 !important; }
     [data-testid="stMetricValue"] { color:#292442 !important; }
-    [data-testid="stPlotlyChart"] { margin-block:.35rem .6rem; }
+    [data-testid="stHorizontalBlock"] { align-items:stretch; }
+    [data-testid="column"] { min-width:0 !important; }
+    [data-testid="stPlotlyChart"] { min-width:0; max-width:100%; width:100%; margin-block:.35rem .6rem; }
+    [data-testid="stPlotlyChart"] > div { max-width:100%; }
     [data-testid="stDataFrame"] { margin-block:.35rem .6rem; }
     [data-testid="stAlert"] { margin-block:.25rem .5rem; }
     .stButton > button { border-radius:8px; transition:background-color .18s ease,border-color .18s ease; }
@@ -131,8 +135,23 @@ st.markdown(
     .controls-align-spacer { height:1.55rem; }
     @media (max-width:1050px) { .overview-kpi-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
     @media (max-width:850px) { .insight-grid { grid-template-columns:1fr; } }
+    @media (max-width:850px) {
+        [data-testid="stHorizontalBlock"] { flex-wrap:wrap !important; gap:1rem; }
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            flex:1 1 calc(50% - .5rem) !important;
+            min-width:calc(50% - .5rem) !important;
+        }
+    }
     @media (max-width:700px) { .overview-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media (max-width:520px) { .overview-kpi-grid { grid-template-columns:1fr; } }
+    @media (max-width:520px) {
+        .overview-kpi-grid { grid-template-columns:1fr; }
+        [data-testid="stHorizontalBlock"] > [data-testid="column"] {
+            flex:1 1 100% !important;
+            min-width:100% !important;
+        }
+        .insight-stats { grid-template-columns:1fr; }
+        .page-head { padding:18px 19px; }
+    }
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { transition:none !important; transform:none !important; } }
     </style>
     """,
@@ -381,10 +400,12 @@ def distribution_chart(frame, title, grouped=False):
     fig.update_layout(
         title=title, xaxis_title="Segmen", yaxis_title="Jumlah nasabah",
         plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
-        margin=dict(l=10, r=10, t=54, b=10), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero"),
+        autosize=True, height=360,
+        margin=dict(l=62, r=22, t=58, b=52),
+        xaxis=dict(automargin=True), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero", automargin=True, title_standoff=10),
         legend_title="Algoritma" if grouped else None,
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config={"responsive": True})
 
 
 def profile_metric_chart(frame, mean_col, median_col, title, unit):
@@ -404,10 +425,12 @@ def profile_metric_chart(frame, mean_col, median_col, title, unit):
     fig.update_layout(
         title=title, barmode="group", xaxis_title="", yaxis_title=unit,
         plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
-        margin=dict(l=8, r=8, t=48, b=8), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero"),
+        autosize=True, height=330,
+        margin=dict(l=54, r=18, t=52, b=36),
+        xaxis=dict(automargin=True), yaxis=dict(gridcolor="#EEEAF5", rangemode="tozero", automargin=True, title_standoff=8),
         legend_title="Ukuran",
     )
-    st.plotly_chart(fig, width="stretch")
+    st.plotly_chart(fig, width="stretch", config={"responsive": True})
 
 
 def styled_table(frame):
@@ -532,18 +555,30 @@ def render_segmentation(data):
         st.info("Tidak ada nasabah yang cocok dengan filter.")
     else:
         shown = full_rows.sample(n=min(int(limit), len(full_rows)), random_state=42) if len(full_rows) > limit else full_rows
+        total_pages = (len(shown) + TABLE_PAGE_SIZE - 1) // TABLE_PAGE_SIZE
+        page_options = list(range(1, total_pages + 1))
+        selected_page = st.selectbox(
+            "Halaman tabel",
+            page_options,
+            format_func=lambda page_number: f"Halaman {page_number} dari {total_pages}",
+        )
+        start = (selected_page - 1) * TABLE_PAGE_SIZE
+        page_rows = shown.iloc[start:start + TABLE_PAGE_SIZE]
         columns = ["Recency", "Frequency", "Monetary", "cluster_kmeans", "segmen_kmeans"]
         labels = {"Recency": "Recency (hari)", "Frequency": "Frequency (transaksi)", "Monetary": "Monetary (nominal)", "cluster_kmeans": "Cluster K-Means Full Data", "segmen_kmeans": "Segmen K-Means Full Data"}
         if show_id:
             columns.insert(0, "customer_id")
             labels["customer_id"] = "Customer ID"
-        table = shown[columns].rename(columns=labels).reset_index(drop=True)
+        table = page_rows[columns].rename(columns=labels).reset_index(drop=True)
         st.dataframe(
-            styled_table(table), hide_index=True, width="stretch", height=360,
+            styled_table(table), hide_index=True, width="stretch", height=3650, row_height=35,
             column_config={"Monetary (nominal)": st.column_config.NumberColumn(format="%.2f")},
         )
-        if len(full_rows) > len(shown):
-            st.caption(f"Menampilkan {fmt_int(len(shown))} dari {fmt_int(len(full_rows))} nasabah Full Data yang sesuai filter.")
+        end = min(start + len(page_rows), len(shown))
+        st.caption(
+            f"Menampilkan baris {fmt_int(start + 1)}–{fmt_int(end)} dari {fmt_int(len(shown))} pilihan, "
+            f"dari {fmt_int(len(full_rows))} nasabah Full Data yang sesuai filter."
+        )
 
 
 def insight_text(profile, other):
@@ -664,11 +699,13 @@ def render_comparison(data):
         silhouette_chart.update_layout(
             title="Silhouette pada subset evaluasi yang sama", showlegend=False,
             xaxis_title="", yaxis_title="Silhouette Score",
-            yaxis=dict(range=[0, max(.4, float(score_data["silhouette_score"].max()) * 1.2)], gridcolor="#EEEAF5"),
+            autosize=True, height=350,
+            xaxis=dict(automargin=True),
+            yaxis=dict(range=[0, max(.4, float(score_data["silhouette_score"].max()) * 1.2)], gridcolor="#EEEAF5", automargin=True, title_standoff=8),
             plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
-            margin=dict(l=10, r=10, t=52, b=8),
+            margin=dict(l=58, r=20, t=58, b=42),
         )
-        st.plotly_chart(silhouette_chart, width="stretch")
+        st.plotly_chart(silhouette_chart, width="stretch", config={"responsive": True})
 
     with inertia_col:
         inertia_chart = px.bar(
@@ -679,11 +716,13 @@ def render_comparison(data):
         inertia_chart.update_layout(
             title="Elbow (Inertia) pada subset evaluasi yang sama", showlegend=False,
             xaxis_title="", yaxis_title="Inertia",
-            yaxis=dict(range=[0, float(score_data["inertia"].max()) * 1.2], gridcolor="#EEEAF5"),
+            autosize=True, height=350,
+            xaxis=dict(automargin=True),
+            yaxis=dict(range=[0, float(score_data["inertia"].max()) * 1.2], gridcolor="#EEEAF5", automargin=True, title_standoff=8),
             plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"),
-            margin=dict(l=10, r=10, t=52, b=8),
+            margin=dict(l=58, r=20, t=58, b=42),
         )
-        st.plotly_chart(inertia_chart, width="stretch")
+        st.plotly_chart(inertia_chart, width="stretch", config={"responsive": True})
 
     delta = abs(float(km["silhouette_score"]) - float(med["silhouette_score"]))
     st.info(f"Selisih Silhouette {fmt_num(delta, 4)}. Interpretasikan bersama konteks data dan metode; jangan menganggap selisih ini sebagai bukti keunggulan substantif.")
@@ -728,8 +767,8 @@ def render_comparison(data):
         labels={"x": "Cluster K-Medoids (Sampel)", "y": "Cluster K-Means (Sampel)", "color": "Nasabah"},
         x=[f"Cluster {i}" for i in cluster_ids], y=[f"Cluster {i}" for i in cluster_ids],
     )
-    fig.update_layout(plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"), margin=dict(l=10, r=10, t=15, b=10))
-    st.plotly_chart(fig, width="stretch")
+    fig.update_layout(autosize=True, height=360, plot_bgcolor="#FFFFFF", paper_bgcolor="#FFFFFF", font=dict(family="Arial", color="#292442"), margin=dict(l=55, r=20, t=25, b=45))
+    st.plotly_chart(fig, width="stretch", config={"responsive": True})
     st.caption("Setiap sel menunjukkan jumlah nasabah dengan pasangan label cluster pada dua model. K-Means Full Data tidak digunakan dalam tabel silang ini.")
 
 
